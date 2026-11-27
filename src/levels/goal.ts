@@ -1,0 +1,138 @@
+// Goal matching: compares the structure of two repositories, never commit
+// hashes (players write their own messages, so their hashes always differ).
+
+import {
+  createRepo,
+  getCommit,
+  headCommit,
+  parseCommand,
+  run,
+  type Hash,
+  type RepoState,
+} from '../engine'
+import type { GoalSpec, Level } from './types'
+
+export type GoalAspect = 'repo' | 'graph' | 'branches' | 'head' | 'index' | 'worktree' | 'used'
+
+/**
+ * Gives every commit a canonical id from its shape: its parents' ids in order
+ * (plus its snapshot when asked). Two commits get the same id when their whole
+ * history looks the same. One table is shared by both repos being compared.
+ */
+class Shapes {
+  private ids = new Map<string, number>()
+  private snapshots: boolean
+
+  constructor(snapshots: boolean) {
+    this.snapshots = snapshots
+  }
+
+  of(state: RepoState): Map<Hash, number> {
+    const git = state.git!
+    const memo = new Map<Hash, number>()
+    const visit = (hash: Hash): number => {
+      const known = memo.get(hash)
+      if (known !== undefined) return known
+      const commit = getCommit(git, hash)
+      const parents = commit.parents.map(visit).join(',')
+      const key = this.snapshots ? `${parents}|${commit.tree}` : parents
+      let id = this.ids.get(key)
+      if (id === undefined) {
+        id = this.ids.size
+        this.ids.set(key, id)
+      }
+      memo.set(hash, id)
+      return id
+    }
+    const head = headCommit(git)
+    for (const hash of [...Object.values(git.branches), ...(head ? [head] : [])]) visit(hash)
+    return memo
+  }
+}
+
+const sortedJson = (record: Record<string, unknown>) =>
+  JSON.stringify(Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+
+function headKey(state: RepoState, ids: Map<Hash, number>): string {
+  const head = state.git!.head
+  return head.kind === 'branch' ? `branch:${head.name}` : `detached:${ids.get(head.hash)}`
+}
+
+/** Aspects of `goal` where `player` differs from `target`; empty means solved. */
+export function goalMismatches(
+  goal: GoalSpec,
+  player: RepoState,
+  target: RepoState,
+  used: ReadonlySet<string>,
+): GoalAspect[] {
+  const out: GoalAspect[] = []
+  if (goal.used?.some((sub) => !used.has(sub))) out.push('used')
+  if (goal.worktree && sortedJson(player.worktree) !== sortedJson(target.worktree)) {
+    out.push('worktree')
+  }
+  if (!target.git) return out
+  if (!player.git) return ['repo', ...out]
+
+  const shapes = new Shapes(goal.snapshots ?? false)
+  const mine = shapes.of(player)
+  const theirs = shapes.of(target)
+  const all = (ids: Map<Hash, number>) => [...ids.values()].sort((a, b) => a - b).join(',')
+  if ((goal.graph || goal.snapshots) && all(mine) !== all(theirs)) out.push('graph')
+
+  const refs = (state: RepoState, ids: Map<Hash, number>) =>
+    sortedJson(
+      Object.fromEntries(Object.entries(state.git!.branches).map(([b, h]) => [b, ids.get(h)])),
+    )
+  if (goal.branches && refs(player, mine) !== refs(target, theirs)) out.push('branches')
+  if (goal.head && headKey(player, mine) !== headKey(target, theirs)) out.push('head')
+  if (goal.index && sortedJson(player.git.index) !== sortedJson(target.git.index)) {
+    out.push('index')
+  }
+  return out
+}
+
+/** Run commands through the engine; a failing one is a bug in the level data. */
+export function playCommands(start: RepoState, commands: readonly string[]): RepoState {
+  let state = start
+  for (const command of commands) {
+    const result = run(state, command)
+    if (result.exitCode !== 0) {
+      throw new Error(`level command failed (${result.exitCode}): ${command}`)
+    }
+    state = result.state
+  }
+  return state
+}
+
+export function startState(level: Level): RepoState {
+  return playCommands(createRepo({ worktree: level.setup.worktree }), level.setup.commands ?? [])
+}
+
+export function targetState(level: Level): RepoState {
+  return playCommands(startState(level), level.solution)
+}
+
+/** `git <sub> ...` -> `sub`; anything else -> null. */
+export function gitSubcommand(input: string): string | null {
+  const parsed = parseCommand(input.trim())
+  if (!parsed.ok) return null
+  const [command, sub] = parsed.command.argv
+  return command === 'git' && sub ? sub : null
+}
+
+export function solutionMoves(level: Level): number {
+  return level.solution.filter((c) => gitSubcommand(c) !== null).length
+}
+
+export function optimalMoves(level: Level): number {
+  return level.optimalMoves ?? solutionMoves(level)
+}
+
+export const HINT_STAR_CAP = [3, 3, 2, 1] as const
+
+/** Stars for a finished level: by moves, capped by the deepest hint taken. */
+export function starsFor(level: Level, moves: number, hintsTaken: number): 1 | 2 | 3 {
+  const optimal = optimalMoves(level)
+  const byMoves = moves <= optimal ? 3 : moves <= (level.twoStarMoves ?? optimal + 2) ? 2 : 1
+  return Math.min(byMoves, HINT_STAR_CAP[Math.min(hintsTaken, 3)]) as 1 | 2 | 3
+}
