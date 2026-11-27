@@ -15,7 +15,7 @@ import { gitRm } from './git/rm'
 import { gitStatus } from './git/status'
 import { gitCheckout, gitSwitch } from './git/switch'
 import { parseCommand } from './parse'
-import { runShell } from './shell'
+import { isValidFileName, runShell } from './shell'
 import type { CommandResult, RepoState } from './types'
 
 type GitCommand = (ctx: Ctx, args: string[]) => void
@@ -125,6 +125,28 @@ function runGit(ctx: Ctx, args: string[]): void {
     return
   }
   command(ctx, rest)
+}
+
+/**
+ * Save a file from the in-game editor. Not a command: it never counts as a move
+ * and prints nothing, it only changes the working tree.
+ */
+export function writeFile(state: RepoState, path: string, content: string): CommandResult {
+  const ctx = new Ctx(structuredClone(state))
+  if (!isValidFileName(path)) {
+    ctx.fail(1, 'shellInvalidName', [], { file: path })
+  } else if (ctx.state.worktree[path] !== content) {
+    ctx.state.worktree[path] = content
+    ctx.emit({ type: 'worktreeChanged', paths: [path] })
+  }
+  return {
+    state: ctx.state,
+    output: ctx.output,
+    events: ctx.events,
+    exitCode: ctx.exitCode,
+    isGit: false,
+    explanation: ctx.explanation,
+  }
 }
 
 export function run(state: RepoState, input: string): CommandResult {
