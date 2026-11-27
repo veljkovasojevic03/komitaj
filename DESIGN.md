@@ -221,6 +221,19 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 - Commands echo with a git-style prompt (`pekara (main|MERGING) $`), git output stays English, `fatal:`/`error:`/`CONFLICT` lines turn Board Error, hints turn Board Soft.
 - Under the output, a Serbian note in the sans face, marked by a small station disc (blue, or red when the command failed).
 
+### Level screens
+
+- **Side column by phase:** intro panel (eyebrow "Nivo N" + mono command summary, title, Priča, Šta je ovo, an "Kao u životu" block on Platform Grey, a large primary "Kreni"), then task card + terminal + files, then the done panel (stars, "Ukratko" list, "Na tvom računaru" with a dark board code block, "Sledeći nivo" / "Igraj ponovo").
+- **Hints:** a small secondary button; revealed hints are Platform Grey blocks labelled "Savet N od 3". The star cost of the next hint is written next to the button before it is taken.
+- **Target card:** a 360px card in the map field's bottom-right corner with the target map shrunk to fit (or target file chips when the goal is about the index); click opens a modal dialog with the large map.
+- **Stars:** Line Orange; earned stars are filled, missing ones outlined, so they read without colour.
+- **Inline code** in texts: mono on Surface Strong, 4px corners.
+
+### Home and level list
+
+- **Home:** the tagline at display size beside a live map of the finished last level (two lines meeting at an interchange); primary "Počni / Nastavi" and secondary "Svi nivoi".
+- **Level list:** levels are stops on one vertical Line Blue line. Solved stops get a filled centre, the next recommended stop wears the red "Vi ste ovde" ring; every stop is a link, with its stars or "Nije rešen" on the right.
+
 ## Do's and Don'ts
 
 ### Do:

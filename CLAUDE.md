@@ -8,14 +8,13 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 3 (design system, app shell, graph): done. Next: Phase 4 (level system and levels 1-5).**
+**Phase 4 (level system, levels 1-6): built and tested; waiting for the user's text feedback and
+confirmation. Next: Phase 5 (conflict, revert, detached HEAD, reset, rebase levels).**
 Work one phase at a time; wait for user confirmation before starting the next.
 
-Starting points for Phase 4: the dev page `src/ui/Playground.tsx` holds the reusable game screen
-(map, terminal, task card, files, editor); the level screen replaces its task card and title with level
-data. Planned for later phases (not done yet): conflict-marker highlighting in the editor and an
-"merge in progress" line on the map (Phase 5), Tab completion (Phase 6), the layout switch moving into
-a settings panel and a phone notice (Phase 6).
+Planned for later phases (not done yet): conflict-marker highlighting in the editor and a "merge in
+progress" line on the map (Phase 5); sandbox (from the `#/dev` playground), Tab completion, settings
+panel with the layout switch, phone notice (Phase 6).
 
 ## Stack
 
@@ -27,9 +26,10 @@ config) + Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`),
 
 ```
 src/engine/   pure TS git simulator (no React/DOM/Node imports; enforced by ESLint)
-src/levels/   one data file per level + registry
-src/ui/       React components and styles (graph/ layout + SVG map, terminal/, files/, store.ts,
-              theme.css tokens, app.css, explain.ts maps engine codes to Serbian text)
+src/levels/   one data file per level (NN-id.ts) + registry (index.ts) + goal.ts (matcher, stars)
+src/ui/       React components and styles (graph/ layout + SVG map, terminal/, files/, level/,
+              screens/ home + level select, store.ts game state, progress.ts, route.ts hash routes,
+              theme.css tokens, app.css + screens.css, explain.ts maps engine codes to Serbian text)
 src/i18n/     sr.ts (source of truth for keys), t() / format()
 scripts/      dev scripts (screenshot.mjs: play scenarios and capture screenshots of a running app)
 PRODUCT.md, DESIGN.md, .impeccable/  product context, design system, design direction contract
@@ -60,8 +60,12 @@ Unit tests sit next to the code as `*.test.ts`.
   rebase (no conflicts), rm; shell: touch, echo, cat, ls, rm, pwd, help, clear.
 - Edit source files with the Edit tool, not shell one-liners (backticks in bash once ran a real git command).
 - All user-visible text goes through `t('key')`; never hard-code UI strings in components.
-- Levels are data files (id, i18n keys, initial state, goal spec, `optimalMoves`, solution commands).
-- Every level needs an automated solve test (unit + Playwright).
+- Levels are data files (`src/levels/types.ts`): id, setup (worktree + engine commands), goal aspects,
+  solution commands, optional `optimalMoves`/`twoStarMoves`. The target state = setup + solution, so
+  every goal is reachable. Texts live in `sr.ts` under `levels.<id>` (title, summary, story, concept,
+  analogy, task, hint1, hint2, learned, real, realCode); `` `code` `` in texts renders as code.
+- Every level is covered automatically: `src/levels/levels.test.ts` and `tests/e2e/levels.spec.ts`
+  iterate the registry. Check "Na tvom računaru" outputs against real git.
 - Conventional Commits, small logical commits. Phase reports: done, how to check, test results, doubts.
 - Commit locally as you go, but `git push` only at the end of a phase, after asking the user and getting a yes.
 
@@ -69,7 +73,11 @@ Unit tests sit next to the code as `*.test.ts`.
 
 - Goal check compares structure (DAG topology, branches, HEAD, optionally files/index), never hashes.
 - Hashes are real git SHA-1 object ids (fixed identity `Ti <ti@example.com>`, clock +60 s per commit),
-  so they match real git exactly; UI shows 7-hex short form. Moves count git commands only. Hints: step 2 caps at 2★, step 3 at 1★.
+  so they match real git exactly; UI shows 7-hex short form. Moves count successful git commands only
+  (typos cost nothing). 3★ at ≤ optimal, 2★ at ≤ optimal+2. Hints: step 2 caps at 2★, step 3 at 1★;
+  hints survive a restart.
+- Routes (hash): `#/` home, `#/nivoi` level list, `#/nivo/<id>` level, `#/dev` playground.
+  Progress: `komitaj.progress` in localStorage (best stars, then fewest moves), reset on the level list.
 - Terminal output mimics real git (English) with a Serbian explanation; UI Serbian Latin.
 - Graph horizontal, left → right, colored lanes. Dark/light themes (system + toggle). Animations ≲0.5 s,
   respect `prefers-reduced-motion`. Sound off by default. Desktop first.
