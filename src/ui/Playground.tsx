@@ -33,13 +33,12 @@ export function Playground() {
         <span className="badge">{t('playground.badge')}</span>
         <span className="topbar-title">{t('playground.title')}</span>
         <div className="topbar-spacer" />
-        <div className="segmented" role="radiogroup" aria-label={t('settings.layout')}>
+        <div className="segmented" role="group" aria-label={t('settings.layout')}>
           {layouts.map(([value, label]) => (
             <button
               key={value}
               type="button"
-              role="radio"
-              aria-checked={layout === value}
+              aria-pressed={layout === value}
               className="segmented-item"
               onClick={() => setLayout(value)}
             >

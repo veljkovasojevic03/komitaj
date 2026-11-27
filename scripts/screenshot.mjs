@@ -66,7 +66,7 @@ for (const [name, commands] of Object.entries(scenarios)) {
       await page.screenshot({ path: `${out}/editor-${scheme}.png` })
     }
     if (name === 'merged' && scheme === 'light') {
-      await page.getByRole('radio', { name: 'Graf desno' }).click()
+      await page.getByRole('button', { name: 'Graf desno' }).click()
       await page.waitForTimeout(500)
       await page.screenshot({ path: `${out}/graph-right-${scheme}.png` })
     }

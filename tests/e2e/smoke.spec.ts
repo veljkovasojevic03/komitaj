@@ -24,7 +24,7 @@ test('the layout choice is remembered after a reload', async ({ page }) => {
   await page.goto('./')
   const app = page.locator('.app')
   await expect(app).toHaveAttribute('data-layout', 'graph-left')
-  await page.getByRole('radio', { name: 'Graf desno' }).click()
+  await page.getByRole('button', { name: 'Graf desno' }).click()
   await page.reload()
   await expect(app).toHaveAttribute('data-layout', 'graph-right')
 })

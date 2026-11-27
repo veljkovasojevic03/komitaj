@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GitRepo } from '../../engine'
 import { t } from '../../i18n'
 import { COL_WIDTH, layoutGraph, type GraphLayout } from './layout'
@@ -9,6 +9,7 @@ const STATION_R = 13
 const INTERCHANGE_W = 44
 const LABEL_H = 26
 const LABEL_GAP = 6
+const MAX_SCALE = 1.35
 
 const spring = { type: 'spring', stiffness: 520, damping: 30, mass: 0.7 } as const
 const slide = { duration: 0.35, ease: [0.16, 1, 0.3, 1] } as const
@@ -160,7 +161,32 @@ function YouAreHere({ layout }: { layout: GraphLayout }) {
 export function CommitGraph({ repo }: { repo: GitRepo | null }) {
   const layout = useMemo(() => layoutGraph(repo), [repo])
   const scroller = useRef<HTMLDivElement>(null)
-  const headX = layout.nodes.find((n) => n.hash === layout.head.hash)?.x
+  const [box, setBox] = useState({ width: 0, height: 0 })
+  // The scroller only exists once there is a repository; re-observe when it appears.
+  const hasRepo = repo !== null
+
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      setBox({ width, height })
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasRepo])
+
+  const labelSpace =
+    Math.max(1, ...layout.labels.map((l) => l.stack + 1)) * (LABEL_H + LABEL_GAP) + 20
+  const width = Math.max(layout.width + COL_WIDTH, 320)
+  const height = layout.height + labelSpace + 90
+  // A small map is enlarged to own its field; a large one keeps 1:1 and scrolls.
+  const scale =
+    box.width && box.height
+      ? Math.min(MAX_SCALE, Math.max(1, Math.min(box.width / width, box.height / height)))
+      : 1
+  const headNode = layout.nodes.find((n) => n.hash === layout.head.hash)
+  const headX = headNode === undefined ? undefined : headNode.x * scale
 
   // Keep the current station in view as the map grows to the right.
   useEffect(() => {
@@ -177,11 +203,6 @@ export function CommitGraph({ repo }: { repo: GitRepo | null }) {
     }
   }, [headX])
 
-  const labelSpace =
-    Math.max(1, ...layout.labels.map((l) => l.stack + 1)) * (LABEL_H + LABEL_GAP) + 20
-  const width = Math.max(layout.width + COL_WIDTH, 320)
-  const height = layout.height + labelSpace + 90
-
   if (!repo) {
     return <p className="graph-empty">{t('graph.empty')}</p>
   }
@@ -193,8 +214,8 @@ export function CommitGraph({ repo }: { repo: GitRepo | null }) {
       )}
       <svg
         className="graph-svg"
-        width={width}
-        height={height}
+        width={width * scale}
+        height={height * scale}
         viewBox={`0 ${-labelSpace} ${width} ${height}`}
         role="img"
         aria-label={t('graph.label')}
