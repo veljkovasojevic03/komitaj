@@ -1,0 +1,151 @@
+// Entry point: one command string in, new state + output + events out.
+
+import { Ctx } from './context'
+import { gitAdd } from './git/add'
+import { gitBranch } from './git/branch'
+import { gitCommit } from './git/commit'
+import { gitDiff } from './git/diff'
+import { gitInit } from './git/init'
+import { gitLog } from './git/log'
+import { gitStatus } from './git/status'
+import { gitCheckout, gitSwitch } from './git/switch'
+import { parseCommand } from './parse'
+import { runShell } from './shell'
+import type { CommandResult, RepoState } from './types'
+
+type GitCommand = (ctx: Ctx, args: string[]) => void
+
+const GIT_COMMANDS: Record<string, GitCommand> = {
+  init: gitInit,
+  add: gitAdd,
+  status: gitStatus,
+  commit: gitCommit,
+  log: gitLog,
+  branch: gitBranch,
+  switch: gitSwitch,
+  checkout: gitCheckout,
+  diff: gitDiff,
+}
+
+/** Real git commands that Komitaj does not simulate (yet); used for suggestions too. */
+const KNOWN_GIT_COMMANDS = [
+  'merge',
+  'rebase',
+  'reset',
+  'revert',
+  'restore',
+  'rm',
+  'mv',
+  'stash',
+  'cherry-pick',
+  'tag',
+  'show',
+  'fetch',
+  'pull',
+  'push',
+  'clone',
+  'remote',
+  'config',
+  'reflog',
+  'blame',
+  'bisect',
+  'clean',
+  'grep',
+  'help',
+  'version',
+]
+
+export interface RepoOptions {
+  path?: string
+  worktree?: Record<string, string>
+}
+
+export function createRepo(options: RepoOptions = {}): RepoState {
+  return {
+    path: options.path ?? '/home/ti/pekara',
+    identity: { name: 'Ti', email: 'ti@example.com', tzOffset: 60 },
+    clock: 1768467600, // 2026-01-15 10:00:00 +0100
+    clockStep: 60,
+    worktree: { ...options.worktree },
+    git: null,
+  }
+}
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = tmp
+    }
+  }
+  return row[b.length]
+}
+
+function runGit(ctx: Ctx, args: string[]): void {
+  const [sub, ...rest] = args
+  if (!sub) {
+    ctx.fail(1, 'unsupported', [], { command: 'git' })
+    return
+  }
+  const command = GIT_COMMANDS[sub]
+  if (!command) {
+    if (KNOWN_GIT_COMMANDS.includes(sub)) {
+      ctx.fail(1, 'unsupported', [], { command: `git ${sub}` })
+      return
+    }
+    const all = [...Object.keys(GIT_COMMANDS), ...KNOWN_GIT_COMMANDS]
+    const best = all
+      .filter((c) => editDistance(sub, c) <= 2)
+      .sort((x, y) => editDistance(sub, x) - editDistance(sub, y))
+    const lines = [`git: '${sub}' is not a git command. See 'git --help'.`]
+    if (best.length) {
+      const close = best.filter((c) => editDistance(sub, c) === editDistance(sub, best[0]))
+      lines.push(
+        '',
+        close.length === 1 ? 'The most similar command is' : 'The most similar commands are',
+        ...close.map((c) => `\t${c}`),
+      )
+    }
+    ctx.fail(1, 'unknownGitCommand', lines, { command: sub, suggestion: best[0] ?? '' })
+    return
+  }
+  if (sub !== 'init' && !ctx.state.git) {
+    ctx.fail(128, 'notARepo', [
+      'fatal: not a git repository (or any of the parent directories): .git',
+    ])
+    return
+  }
+  command(ctx, rest)
+}
+
+export function run(state: RepoState, input: string): CommandResult {
+  const ctx = new Ctx(structuredClone(state))
+  const parsed = parseCommand(input.trim())
+  let isGit = false
+
+  if (!parsed.ok) {
+    ctx.fail(2, 'parseError', [], { error: parsed.error, detail: parsed.detail ?? '' })
+  } else if (parsed.command.argv.length > 0) {
+    const { argv, redirect } = parsed.command
+    if (argv[0] === 'git') {
+      isGit = true
+      if (redirect) ctx.fail(1, 'unsupported', [], { command: 'git >' })
+      else runGit(ctx, argv.slice(1))
+    } else if (!runShell(ctx, parsed.command)) {
+      ctx.fail(127, 'unknownCommand', [`${argv[0]}: command not found`], { command: argv[0] })
+    }
+  }
+
+  return {
+    state: ctx.state,
+    output: ctx.output,
+    events: ctx.events,
+    exitCode: ctx.exitCode,
+    isGit,
+    explanation: ctx.explanation,
+  }
+}
