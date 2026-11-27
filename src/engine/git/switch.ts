@@ -1,8 +1,10 @@
 import type { Ctx } from '../context'
-import { blobHash, getBlob, sortedNames } from '../objects'
-import { commitEntries, headCommit, resolveRevision } from '../repo'
+import { blobHash, getBlob, shortHash, sortedNames } from '../objects'
+import { commitEntries, headCommit, isAncestor, resolveRevision } from '../repo'
 import type { Hash } from '../types'
 import { createBranch } from './branch'
+import { walkCommits } from './log'
+import { oneLine } from './shared'
 
 /**
  * Move HEAD to `target` and update index + worktree like git's two-way merge:
@@ -10,9 +12,21 @@ import { createBranch } from './branch'
  * to other paths are carried over, and conflicting local changes abort.
  * Returns false (after printing git's error) when the switch is refused.
  */
-export function moveHeadTo(ctx: Ctx, target: Hash | null): boolean {
+export function moveHeadTo(
+  ctx: Ctx,
+  target: Hash | null,
+  verb: 'checkout' | 'merge' = 'checkout',
+): boolean {
   const repo = ctx.repo
   const worktree = ctx.state.worktree
+  const conflicted = sortedNames(Object.keys(repo.unmerged))
+  if (conflicted.length) {
+    ctx.out(...conflicted.map((p) => `${p}: needs merge`))
+    ctx.fail(1, 'commitUnmerged', ['error: you need to resolve your current index first'], {
+      files: conflicted.join(', '),
+    })
+    return false
+  }
   const from = commitEntries(repo, headCommit(repo))
   const to = commitEntries(repo, target)
 
@@ -39,19 +53,20 @@ export function moveHeadTo(ctx: Ctx, target: Hash | null): boolean {
   }
 
   if (localChanges.length || untracked.length) {
+    const before = verb === 'merge' ? 'merge' : 'switch branches'
     const lines: string[] = []
     if (localChanges.length) {
       lines.push(
-        'error: Your local changes to the following files would be overwritten by checkout:',
+        `error: Your local changes to the following files would be overwritten by ${verb}:`,
         ...localChanges.map((p) => `\t${p}`),
-        'Please commit your changes or stash them before you switch branches.',
+        `Please commit your changes or stash them before you ${before}.`,
       )
     }
     if (untracked.length) {
       lines.push(
-        'error: The following untracked working tree files would be overwritten by checkout:',
+        `error: The following untracked working tree files would be overwritten by ${verb}:`,
         ...untracked.map((p) => `\t${p}`),
-        'Please move or remove them before you switch branches.',
+        `Please move or remove them before you ${before}.`,
       )
     }
     lines.push('Aborting')
@@ -79,10 +94,10 @@ export function moveHeadTo(ctx: Ctx, target: Hash | null): boolean {
   return true
 }
 
-/** Lines like "M\ta.txt" that git prints for local changes carried across a switch. */
-function carriedChanges(ctx: Ctx): string[] {
+/** Lines like "M\ta.txt" that git prints for local changes relative to commit `at`. */
+function carriedChanges(ctx: Ctx, at: Hash | null = headCommit(ctx.repo)): string[] {
   const repo = ctx.repo
-  const head = commitEntries(repo, headCommit(repo))
+  const head = commitEntries(repo, at)
   const lines: string[] = []
   for (const path of sortedNames(new Set([...Object.keys(head), ...Object.keys(repo.index)]))) {
     const indexed = repo.index[path]
@@ -96,28 +111,85 @@ function carriedChanges(ctx: Ctx): string[] {
   return lines
 }
 
+/** Commits reachable from `hash` that no branch contains, newest first. */
+function unreachableFromBranches(ctx: Ctx, hash: Hash): Hash[] {
+  const repo = ctx.repo
+  const tips = Object.values(repo.branches)
+  return walkCommits(repo, [hash]).filter((h) => !tips.some((tip) => isAncestor(repo, h, tip)))
+}
+
+const ORPHAN_CUTOFF = 4
+
+/**
+ * Leaving a detached HEAD: warn about commits that no branch keeps, or print
+ * "Previous HEAD position was ...". Must run before HEAD moves.
+ */
+function leaveDetached(ctx: Ctx, newCommit: Hash | null): void {
+  const repo = ctx.repo
+  if (repo.head.kind !== 'detached' || repo.head.hash === newCommit) return
+  const old = repo.head.hash
+  const lost = unreachableFromBranches(ctx, old).filter(
+    (h) => !(newCommit && isAncestor(repo, h, newCommit)),
+  )
+  if (lost.length === 0) {
+    ctx.err(`Previous HEAD position was ${oneLine(ctx, old)}`)
+    return
+  }
+  const shown = lost.length > ORPHAN_CUTOFF + 1 ? lost.slice(0, ORPHAN_CUTOFF) : lost
+  ctx.err(
+    `Warning: you are leaving ${lost.length} commit${lost.length === 1 ? '' : 's'} behind, not connected to`,
+    'any of your branches:',
+    '',
+    ...shown.map((h) => `  ${oneLine(ctx, h)}`),
+    ...(shown.length < lost.length ? [` ... and ${lost.length - shown.length} more.`] : []),
+    '',
+    'If you want to keep it by creating a new branch, this may be a good time',
+    'to do so with:',
+    '',
+    ` git branch <new-branch-name> ${shortHash(old)}`,
+    '',
+  )
+  ctx.explain('detachedLeavingCommits', { count: lost.length, hash: shortHash(old) })
+}
+
+/** Set an explanation unless a warning explanation was already given. */
+function explainUnlessWarned(ctx: Ctx, ...args: Parameters<Ctx['explain']>): void {
+  if (ctx.explanation?.code !== 'detachedLeavingCommits') ctx.explain(...args)
+}
+
+function attach(ctx: Ctx, name: string, from: Hash | null): void {
+  const repo = ctx.repo
+  repo.head = { kind: 'branch', name }
+  repo.detachedAt = null
+  const to = repo.branches[name] ?? null
+  if (to && from !== to) ctx.emit({ type: 'headMoved', from, to })
+  ctx.emit({ type: 'headAttached', branch: name })
+}
+
 function switchToBranch(ctx: Ctx, name: string): void {
   const repo = ctx.repo
   if (repo.head.kind === 'branch' && repo.head.name === name) {
-    ctx.err(`Already on '${name}'`)
     ctx.out(...carriedChanges(ctx))
+    ctx.err(`Already on '${name}'`)
     ctx.explain('alreadyOnBranch', { branch: name })
     return
   }
-  if (!moveHeadTo(ctx, repo.branches[name])) return
-  repo.head = { kind: 'branch', name }
+  const from = headCommit(repo)
+  const target = repo.branches[name]
+  if (!moveHeadTo(ctx, target)) return
+  ctx.out(...carriedChanges(ctx, target))
+  leaveDetached(ctx, target)
+  attach(ctx, name, from)
   ctx.err(`Switched to branch '${name}'`)
-  ctx.out(...carriedChanges(ctx))
-  ctx.emit({ type: 'headAttached', branch: name })
-  ctx.explain('switched', { branch: name })
+  explainUnlessWarned(ctx, 'switched', { branch: name })
 }
 
 function switchToNewBranch(ctx: Ctx, name: string, startPoint?: string): void {
   const repo = ctx.repo
-  const unborn = headCommit(repo) === null
-  if (unborn && startPoint === undefined && !(name in repo.branches)) {
+  const from = headCommit(repo)
+  if (from === null && startPoint === undefined && !(name in repo.branches)) {
     // On a branch without commits git just renames the unborn branch.
-    repo.head = { kind: 'branch', name }
+    attach(ctx, name, from)
   } else {
     const before = { ...repo.branches }
     const hash = createBranch(ctx, name, startPoint)
@@ -127,16 +199,62 @@ function switchToNewBranch(ctx: Ctx, name: string, startPoint?: string): void {
       ctx.events = ctx.events.filter((e) => e.type !== 'branchCreated')
       return
     }
-    repo.head = { kind: 'branch', name }
+    ctx.out(...carriedChanges(ctx, hash))
+    leaveDetached(ctx, hash)
+    attach(ctx, name, from)
   }
   ctx.err(`Switched to a new branch '${name}'`)
-  ctx.out(...carriedChanges(ctx))
-  ctx.emit({ type: 'headAttached', branch: name })
-  ctx.explain('switchedNew', { branch: name })
+  explainUnlessWarned(ctx, 'switchedNew', { branch: name })
+}
+
+function detachAdvice(typed: string): string[] {
+  return [
+    `Note: switching to '${typed}'.`,
+    '',
+    "You are in 'detached HEAD' state. You can look around, make experimental",
+    'changes and commit them, and you can discard any commits you make in this',
+    'state without impacting any branches by switching back to a branch.',
+    '',
+    'If you want to create a new branch to retain commits you create, you may',
+    'do so (now or later) by using -c with the switch command. Example:',
+    '',
+    '  git switch -c <new-branch-name>',
+    '',
+    'Or undo this operation with:',
+    '',
+    '  git switch -',
+    '',
+    'Turn off this advice by setting config variable advice.detachedHead to false',
+    '',
+  ]
+}
+
+/** Detach HEAD at `target`; `typed` is the revision as the player wrote it. */
+function detachAt(ctx: Ctx, target: Hash, typed: string, withAdvice: boolean): void {
+  const repo = ctx.repo
+  const from = headCommit(repo)
+  if (!moveHeadTo(ctx, target)) return
+  ctx.out(...carriedChanges(ctx, target))
+  const wasOnBranch = repo.head.kind === 'branch'
+  leaveDetached(ctx, target)
+  if (wasOnBranch && withAdvice) ctx.err(...detachAdvice(typed))
+  repo.head = { kind: 'detached', hash: target }
+  repo.detachedAt = target
+  ctx.err(`HEAD is now at ${oneLine(ctx, target)}`)
+  if (from !== target) ctx.emit({ type: 'headMoved', from, to: target })
+  ctx.emit({ type: 'headDetached', hash: target })
+  explainUnlessWarned(ctx, 'detached', { hash: shortHash(target) })
 }
 
 export function gitSwitch(ctx: Ctx, args: string[]): void {
   const [first, ...rest] = args
+  if (ctx.repo.merge) {
+    ctx.fail(128, 'mergeNotPossible', [
+      'fatal: cannot switch branch while merging',
+      'Consider "git merge --quit" or "git worktree add".',
+    ])
+    return
+  }
   if (first === '-c' || first === '--create') {
     if (!rest[0]) {
       ctx.fail(129, 'unsupported', ["error: switch `c' requires a value"], {
@@ -147,21 +265,34 @@ export function gitSwitch(ctx: Ctx, args: string[]): void {
     switchToNewBranch(ctx, rest[0], rest[1])
     return
   }
+  if (first === '--detach' || first === '-d') {
+    const typed = rest[0] ?? 'HEAD'
+    const target = resolveRevision(ctx.repo, typed)
+    if (!target || rest.length > 1) {
+      ctx.fail(128, 'switchInvalidRef', [`fatal: invalid reference: ${typed}`], { ref: typed })
+      return
+    }
+    detachAt(ctx, target, typed, false)
+    return
+  }
   if (!first || first.startsWith('-') || rest.length) {
-    ctx.fail(128, 'unsupported', [`fatal: unsupported: git switch ${args.join(' ')}`], {
-      command: `git switch ${args.join(' ')}`,
-    })
+    ctx.fail(128, 'unsupported', [], { command: `git switch ${args.join(' ')}` })
     return
   }
   if (first in ctx.repo.branches) {
     switchToBranch(ctx, first)
     return
   }
-  const commit = resolveRevision(ctx.repo, first)
-  if (commit) {
-    ctx.fail(128, 'switchInvalidRef', [`fatal: a branch is expected, got commit '${first}'`], {
-      ref: first,
-    })
+  if (resolveRevision(ctx.repo, first)) {
+    ctx.fail(
+      128,
+      'switchNeedsDetach',
+      [
+        `fatal: a branch is expected, got commit '${first}'`,
+        'hint: If you want to detach HEAD at the commit, try again with the --detach option.',
+      ],
+      { ref: first },
+    )
     return
   }
   ctx.fail(128, 'switchInvalidRef', [`fatal: invalid reference: ${first}`], { ref: first })
@@ -179,27 +310,36 @@ export function gitCheckout(ctx: Ctx, args: string[]): void {
     switchToNewBranch(ctx, rest[0], rest[1])
     return
   }
-  if (!first || first.startsWith('-') || rest.length) {
-    ctx.fail(128, 'unsupported', [`fatal: unsupported: git checkout ${args.join(' ')}`], {
-      command: `git checkout ${args.join(' ')}`,
-    })
+  const detach = first === '--detach'
+  const typed = detach ? (rest[0] ?? 'HEAD') : first
+  const badArgs = detach ? rest.length > 1 : !first || first.startsWith('-') || rest.length > 0
+  if (badArgs) {
+    ctx.fail(128, 'unsupported', [], { command: `git checkout ${args.join(' ')}` })
     return
   }
-  if (first in ctx.repo.branches) {
-    switchToBranch(ctx, first)
+  if (!detach && typed === 'HEAD') {
+    // `git checkout HEAD` keeps the current branch and only reports local changes.
+    ctx.out(...carriedChanges(ctx))
     return
   }
-  if (resolveRevision(ctx.repo, first) || first in ctx.repo.index) {
-    // Detached HEAD arrives in Phase 2; restoring files is not in the game yet.
-    ctx.fail(128, 'unsupported', [`fatal: unsupported: git checkout ${first}`], {
-      command: `git checkout ${first}`,
-    })
+  if (!detach && typed in ctx.repo.branches) {
+    switchToBranch(ctx, typed)
+    return
+  }
+  const target = resolveRevision(ctx.repo, typed)
+  if (target) {
+    detachAt(ctx, target, typed, !detach)
+    return
+  }
+  if (typed in ctx.repo.index) {
+    // Restoring files with checkout is not part of the game (yet).
+    ctx.fail(128, 'unsupported', [], { command: `git checkout ${typed}` })
     return
   }
   ctx.fail(
     1,
     'checkoutNoMatch',
-    [`error: pathspec '${first}' did not match any file(s) known to git`],
-    { ref: first },
+    [`error: pathspec '${typed}' did not match any file(s) known to git`],
+    { ref: typed },
   )
 }
