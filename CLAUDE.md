@@ -8,23 +8,31 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 2 (engine advanced): done, awaiting user confirmation. Next: Phase 3 (design system, app shell, graph).**
+**Phase 3 (design system, app shell, graph): done. Next: Phase 4 (level system and levels 1-5).**
 Work one phase at a time; wait for user confirmation before starting the next.
+
+Starting points for Phase 4: the dev page `src/ui/Playground.tsx` holds the reusable game screen
+(map, terminal, task card, files, editor); the level screen replaces its task card and title with level
+data. Planned for later phases (not done yet): conflict-marker highlighting in the editor and an
+"merge in progress" line on the map (Phase 5), Tab completion (Phase 6), the layout switch moving into
+a settings panel and a phone notice (Phase 6).
 
 ## Stack
 
-Vite 8 + React 19 + TypeScript 6.0 (not 7: typescript-eslint supports `<6.1`), Motion (Phase 3),
-custom SVG graph, custom terminal component, Vitest 5, Playwright (Chromium), ESLint 10 (flat config) +
-Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`), no library.
+Vite 8 + React 19 + TypeScript 6.0 (not 7: typescript-eslint supports `<6.1`), Motion 14 (`motion/react`),
+Zustand 5, custom SVG graph, custom terminal component, Vitest 5, Playwright (Chromium), ESLint 10 (flat
+config) + Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`), no library.
 
 ## Structure
 
 ```
 src/engine/   pure TS git simulator (no React/DOM/Node imports; enforced by ESLint)
 src/levels/   one data file per level + registry
-src/ui/       React components and styles
+src/ui/       React components and styles (graph/ layout + SVG map, terminal/, files/, store.ts,
+              theme.css tokens, app.css, explain.ts maps engine codes to Serbian text)
 src/i18n/     sr.ts (source of truth for keys), t() / format()
-scripts/      dev scripts
+scripts/      dev scripts (screenshot.mjs: play scenarios and capture screenshots of a running app)
+PRODUCT.md, DESIGN.md, .impeccable/  product context, design system, design direction contract
 tests/e2e/    Playwright tests (run against the production build)
 tests/git-compare/  real-git harness + scenarios (vitest.git-compare.config.ts)
 docs/engine-vs-git.md  intentional differences from real git (keep up to date)
@@ -65,8 +73,9 @@ Unit tests sit next to the code as `*.test.ts`.
 - Terminal output mimics real git (English) with a Serbian explanation; UI Serbian Latin.
 - Graph horizontal, left → right, colored lanes. Dark/light themes (system + toggle). Animations ≲0.5 s,
   respect `prefers-reduced-motion`. Sound off by default. Desktop first.
-- Visual world: city transit map (see PRODUCT.md, .impeccable/surfaces/). Fonts Overpass + Overpass Mono
-  (self-hosted via @fontsource). State: Zustand store in src/ui/store.ts.
+- Visual world: city transit map; DESIGN.md is the source of truth for tokens and rules (branches =
+  coloured lines, commits = stations, HEAD = "Vi ste ovde"). Fonts Overpass + Overpass Mono (self-hosted).
+  Read DESIGN.md before any UI work.
 - Layout: the player chooses graph left or right (default left, remembered in localStorage); the
   switch moves into the settings panel in Phase 6.
 - Hosting: GitHub Pages via `.github/workflows/ci.yml` (lint, format, typecheck, unit, git-compare, e2e, then deploy on

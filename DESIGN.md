@@ -1,0 +1,239 @@
+---
+name: Komitaj
+description: A browser game that teaches Git as a city transit map.
+colors:
+  line-blue: '#0067b1'
+  line-red: '#d9070f'
+  line-green: '#00803a'
+  line-orange: '#f39200'
+  line-purple: '#82358f'
+  line-brown: '#7a4f2a'
+  map-white: '#ffffff'
+  platform-grey: '#f2f3f5'
+  rule-grey: '#d4d7dc'
+  ink: '#1f1d1e'
+  ink-soft: '#55585f'
+  ghost-grey: '#9a9ea6'
+  board: '#1b1b1d'
+  board-ink: '#f2f2ee'
+  board-soft: '#a9abb1'
+  board-amber: '#ffcc00'
+  board-error: '#ff8a7a'
+  night-ground: '#10151c'
+  night-surface: '#171d26'
+  night-ink: '#eceef1'
+typography:
+  display:
+    fontFamily: 'Overpass Variable, Segoe UI, system-ui, sans-serif'
+    fontSize: '2.5rem'
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: '-0.02em'
+  headline:
+    fontFamily: 'Overpass Variable, Segoe UI, system-ui, sans-serif'
+    fontSize: '1.75rem'
+    fontWeight: 800
+    lineHeight: 1.15
+  title:
+    fontFamily: 'Overpass Variable, Segoe UI, system-ui, sans-serif'
+    fontSize: '1.375rem'
+    fontWeight: 800
+    lineHeight: 1.2
+  body:
+    fontFamily: 'Overpass Variable, Segoe UI, system-ui, sans-serif'
+    fontSize: '1.0625rem'
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: 'Overpass Variable, Segoe UI, system-ui, sans-serif'
+    fontSize: '0.875rem'
+    fontWeight: 800
+    lineHeight: 1.3
+  mono:
+    fontFamily: 'Overpass Mono Variable, ui-monospace, Cascadia Mono, monospace'
+    fontSize: '14px'
+    fontWeight: 400
+    lineHeight: 1.55
+    fontFeature: "'liga' 0, 'calt' 0"
+rounded:
+  tag: '4px'
+  control: '6px'
+spacing:
+  '1': '4px'
+  '2': '8px'
+  '3': '12px'
+  '4': '16px'
+  '5': '24px'
+  '6': '32px'
+  '7': '48px'
+components:
+  button-primary:
+    backgroundColor: '{colors.line-blue}'
+    textColor: '{colors.map-white}'
+    rounded: '{rounded.control}'
+    padding: '8px 16px'
+  button-secondary:
+    backgroundColor: '{colors.map-white}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.control}'
+    padding: '8px 16px'
+  branch-label:
+    backgroundColor: '{colors.line-blue}'
+    textColor: '{colors.map-white}'
+    rounded: '{rounded.tag}'
+    height: '26px'
+  here-tag:
+    backgroundColor: '{colors.line-red}'
+    textColor: '{colors.map-white}'
+    rounded: '{rounded.tag}'
+    height: '28px'
+  file-chip:
+    backgroundColor: '{colors.map-white}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.control}'
+    padding: '6px 10px'
+  terminal:
+    backgroundColor: '{colors.board}'
+    textColor: '{colors.board-ink}'
+    typography: '{typography.mono}'
+    padding: '16px 24px'
+---
+
+# Design System: Komitaj
+
+## Overview
+
+**Creative North Star: "The City Line Map"**
+
+The repository is drawn as a city transit diagram. Branches are lines in saturated colours, commits are stations (white discs with a dark ring), merge commits are interchanges, and HEAD is the red "Vi ste ovde" marker. Everything else on screen serves that map: a dark top bar, a white map field, and a dark terminal styled like a departure board.
+
+The system is flat and confident. Colour is reserved for meaning: each line colour belongs to one branch lane, red marks the player's position and problems, amber marks the terminal prompt. Neutral surfaces stay quiet so the lines carry the screen. Type is a signage sans (Overpass) with its own mono sibling, so the map labels and the terminal read as one family.
+
+It rejects the category default for git tools: dark IDE panels with thin lines and neon accents.
+
+**Key Characteristics:**
+
+- Thick lines (10px) with large rounded corners; lane changes are vertical, placed between two stations.
+- One colour per branch lane, in a fixed order: blue, red, green, orange, purple, brown.
+- Stations are white discs with a 5px ring; interchanges are capsules; abandoned commits are dashed grey ghosts.
+- Dark terminal board with an amber prompt and a Serbian note under every command.
+- Flat surfaces, no shadows, no gradients, no glass.
+
+## Colors
+
+A white map with six transit line colours, a near-black ink, and a dark terminal board; the dark theme turns the map into a night map.
+
+### Primary
+
+- **Line Blue** (#0067b1): the first lane (main), primary buttons, focus rings, the Serbian-note station dot.
+- **Line Red** (#d9070f): the second lane, the "Vi ste ovde" marker and ring, problem notes, conflicts, the Dev badge.
+
+### Secondary
+
+- **Line Green** (#00803a), **Line Orange** (#f39200), **Line Purple** (#82358f), **Line Brown** (#7a4f2a): further branch lanes, in this order. Green also marks staged files, orange marks modified files and text selection.
+
+### Neutral
+
+- **Map White** (#ffffff): the map field, the task card, file chips, station fills.
+- **Platform Grey** (#f2f3f5): the side column background.
+- **Rule Grey** (#d4d7dc): 1px dividers and chip borders.
+- **Ink** (#1f1d1e): text, station rings, the top bar.
+- **Ink Soft** (#55585f): secondary text, commit hashes on the map.
+- **Ghost Grey** (#9a9ea6): abandoned commits and lines, untracked files.
+- **Board** (#1b1b1d), **Board Ink** (#f2f2ee), **Board Soft** (#a9abb1), **Board Amber** (#ffcc00), **Board Error** (#ff8a7a): the terminal.
+- **Night Ground** (#10151c), **Night Surface** (#171d26), **Night Ink** (#eceef1): the dark theme. Line colours brighten there (blue #3d9be9, red #ff5a52, green #2fc46f, orange #ffa630, purple #c27ae0, brown #c99566) and their label text turns dark.
+
+### Named Rules
+
+**The One Lane, One Colour Rule.** A line colour always means the same lane for the whole session. Never use a line colour for decoration.
+
+**The Label Contrast Rule.** Every line colour carries its own label text colour (`--line-N-on`) that passes 4.5:1 on it; orange takes dark text, the rest take white (light theme) or night ink (dark theme).
+
+**The Colour Is Not Enough Rule.** Conflicts carry a crossed hatch and abandoned commits a dash pattern, so neither state depends on colour alone.
+
+## Typography
+
+**Display Font:** Overpass Variable (with Segoe UI, system-ui)
+**Body Font:** Overpass Variable
+**Label/Mono Font:** Overpass Mono Variable (with ui-monospace)
+
+**Character:** Overpass descends from highway signage: open, plain and legible at small sizes, which suits station names and short instructions. The mono sibling keeps the terminal in the same family.
+
+### Hierarchy
+
+- **Display** (800, 2.5rem, 1.1): the map field title.
+- **Headline** (800, 1.75rem, 1.15): the task card title.
+- **Title** (800, 1.375rem): the wordmark in the top bar.
+- **Body** (400, 1.0625rem, 1.5): task text and Serbian notes; notes max ~60ch.
+- **Label** (800, 0.875rem): branch labels, badges, panel headings.
+- **Mono** (400, 14px, 1.55): terminal, file names, commit hashes.
+
+### Named Rules
+
+**The Typed Characters Rule.** Code, file names and hashes never use ligatures: `--no-ff` must not render as `--no-ﬀ`.
+
+## Layout
+
+Desktop: a 64px top bar over two columns, the map field (flexible) and a 500px side column with the task card, terminal and file chips. The player chooses whether the map sits left or right; the choice is remembered. At 900px and below the columns stack (map above, at least 320px or 45vh), and the side switch hides. Below 600px the top bar drops the title and move counter.
+
+The map lays out one column per commit (140px apart, time left to right) and one lane per branch (136px apart). A small map is scaled up to 1.35x to own its field; a wide one stays 1:1 and scrolls just enough to keep HEAD in view. Spacing follows a 4/8/12/16/24/32/48px scale.
+
+## Elevation & Depth
+
+Flat. No shadows anywhere; depth comes from tonal layers (map white, platform grey, dark board, dark top bar) and 1px rules. The focused terminal input gets an inset 2px amber line at its top.
+
+## Shapes
+
+Corners are small and square-ish: 6px for controls and chips, 4px for branch labels and the "Vi ste ovde" tag. Stations are perfect circles (radius 13px), interchanges are full capsules, the current station has a 4px red ring 7px outside it. Lines use round caps and joins, and lane changes bend through 28px radius corners.
+
+## Components
+
+### Buttons
+
+- **Shape:** gently squared corners (6px).
+- **Primary:** Line Blue fill, white text, 8px 16px, weight 700.
+- **Secondary:** Map White fill, 1px Rule Grey border, Ink text.
+- **Hover / Focus:** hover darkens the border; focus shows a 3px Line Blue outline offset 2px.
+- **Icon buttons (top bar):** 36px square, transparent, 10% white wash on hover, 20px stroke icons (2px, round caps).
+
+### Chips (file panel)
+
+- **Style:** Map White, 1px Rule Grey border, mono file name plus a state word.
+- **State dot:** ring = saved, dashed grey = untracked, orange = modified, green = staged, crossed red hatch = conflict; deleted files are struck through and disabled.
+
+### Inputs / Fields
+
+- **Terminal input:** borderless on the board, amber caret and prompt, inset amber top line when focused.
+- **Editor:** full-height mono textarea on Map White, 2px Line Blue inset ring on focus, Cancel and Save buttons below.
+
+### Navigation
+
+- **Top bar:** Ink background, wordmark with the two-line mark, red badge, a segmented toggle (white fill for the pressed item) and icon buttons.
+
+### Commit map (signature component)
+
+- **Stations** pop in with a spring; **lines** draw in along their path in 0.4s; **labels** and the **"Vi ste ovde" marker** slide to their new place in 0.35s (ease-out). With reduced motion the new state appears at once.
+- Branch labels stack above their station, the current branch closest; the "Vi ste ovde" tag sits on top of the stack.
+- Each station shows its 7-character hash and a short commit subject (truncated with an ellipsis).
+
+### Terminal (departure board)
+
+- Commands echo with a git-style prompt (`pekara (main|MERGING) $`), git output stays English, `fatal:`/`error:`/`CONFLICT` lines turn Board Error, hints turn Board Soft.
+- Under the output, a Serbian note in the sans face, marked by a small station disc (blue, or red when the command failed).
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** give every new branch lane the next line colour in order and keep it for the session.
+- **Do** keep lane changes vertical and in the gap between two stations, so they never cross a station name.
+- **Do** show abandoned commits as dashed ghosts instead of removing them.
+- **Do** pair every state colour with a second signal (hatch, dash, text).
+- **Do** disable ligatures for code, file names and hashes.
+
+### Don't:
+
+- **Don't** use dark IDE panels with thin lines and neon accents.
+- **Don't** add shadows, gradients or glass; the system is flat.
+- **Don't** use coloured side stripes on cards or callouts.
+- **Don't** use a line colour for decoration.

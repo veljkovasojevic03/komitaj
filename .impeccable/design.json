@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T23:23:59.521Z",
+  "title": "Design System: Komitaj",
+  "extensions": {
+    "colorMeta": {
+      "line-blue": {
+        "role": "primary",
+        "displayName": "Line Blue",
+        "canonical": "#0067b1",
+        "tonalRamp": [
+          "#001a2c",
+          "#002e50",
+          "#004373",
+          "#005896",
+          "#0067b1",
+          "#599ccc",
+          "#a6cae4",
+          "#e6f0f7"
+        ]
+      },
+      "line-red": {
+        "role": "primary",
+        "displayName": "Line Red",
+        "canonical": "#d9070f",
+        "tonalRamp": [
+          "#360204",
+          "#620307",
+          "#8d050a",
+          "#b8060d",
+          "#d9070f",
+          "#e65e63",
+          "#f2a8ab",
+          "#fbe6e7"
+        ]
+      },
+      "line-green": {
+        "role": "secondary",
+        "displayName": "Line Green",
+        "canonical": "#00803a",
+        "tonalRamp": [
+          "#00200f",
+          "#003a1a",
+          "#005326",
+          "#006d31",
+          "#00803a",
+          "#59ac7f",
+          "#a6d3ba",
+          "#e6f2eb"
+        ]
+      },
+      "line-orange": {
+        "role": "secondary",
+        "displayName": "Line Orange",
+        "canonical": "#f39200",
+        "tonalRamp": [
+          "#3d2500",
+          "#6d4200",
+          "#9e5f00",
+          "#cf7c00",
+          "#f39200",
+          "#f7b859",
+          "#fbd9a6",
+          "#fef4e6"
+        ]
+      },
+      "line-purple": {
+        "role": "secondary",
+        "displayName": "Line Purple",
+        "canonical": "#82358f",
+        "tonalRamp": [
+          "#210d24",
+          "#3b1840",
+          "#55225d",
+          "#6f2d7a",
+          "#82358f",
+          "#ae7cb6",
+          "#d3b8d8",
+          "#f3ebf4"
+        ]
+      },
+      "line-brown": {
+        "role": "secondary",
+        "displayName": "Line Brown",
+        "canonical": "#7a4f2a",
+        "tonalRamp": [
+          "#1f140b",
+          "#372413",
+          "#4f331b",
+          "#684324",
+          "#7a4f2a",
+          "#a98d75",
+          "#d0c1b4",
+          "#f2edea"
+        ]
+      },
+      "map-white": {
+        "role": "neutral",
+        "displayName": "Map White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#404040",
+          "#737373",
+          "#a6a6a6",
+          "#d9d9d9",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "platform-grey": {
+        "role": "neutral",
+        "displayName": "Platform Grey",
+        "canonical": "#f2f3f5",
+        "tonalRamp": [
+          "#3d3d3d",
+          "#6d6d6e",
+          "#9d9e9f",
+          "#cecfd0",
+          "#f2f3f5",
+          "#f7f7f9",
+          "#fafbfc",
+          "#fefefe"
+        ]
+      },
+      "rule-grey": {
+        "role": "neutral",
+        "displayName": "Rule Grey",
+        "canonical": "#d4d7dc",
+        "tonalRamp": [
+          "#353637",
+          "#5f6163",
+          "#8a8c8f",
+          "#b4b7bb",
+          "#d4d7dc",
+          "#e3e5e8",
+          "#f0f1f3",
+          "#fbfbfc"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1f1d1e",
+        "tonalRamp": [
+          "#080708",
+          "#0e0d0e",
+          "#141314",
+          "#1a191a",
+          "#1f1d1e",
+          "#6d6c6d",
+          "#b1b0b0",
+          "#e9e8e9"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#55585f",
+        "tonalRamp": [
+          "#151618",
+          "#26282b",
+          "#37393e",
+          "#484b51",
+          "#55585f",
+          "#919297",
+          "#c4c5c7",
+          "#eeeeef"
+        ]
+      },
+      "ghost-grey": {
+        "role": "neutral",
+        "displayName": "Ghost Grey",
+        "canonical": "#9a9ea6",
+        "tonalRamp": [
+          "#27282a",
+          "#45474b",
+          "#64676c",
+          "#83868d",
+          "#9a9ea6",
+          "#bdc0c5",
+          "#dcdde0",
+          "#f5f5f6"
+        ]
+      },
+      "board": {
+        "role": "neutral",
+        "displayName": "Board",
+        "canonical": "#1b1b1d",
+        "tonalRamp": [
+          "#070707",
+          "#0c0c0d",
+          "#121213",
+          "#171719",
+          "#1b1b1d",
+          "#6b6b6c",
+          "#afafb0",
+          "#e8e8e8"
+        ]
+      },
+      "board-ink": {
+        "role": "neutral",
+        "displayName": "Board Ink",
+        "canonical": "#f2f2ee",
+        "tonalRamp": [
+          "#3d3d3c",
+          "#6d6d6b",
+          "#9d9d9b",
+          "#cececa",
+          "#f2f2ee",
+          "#f7f7f4",
+          "#fafaf9",
+          "#fefefd"
+        ]
+      },
+      "board-soft": {
+        "role": "neutral",
+        "displayName": "Board Soft",
+        "canonical": "#a9abb1",
+        "tonalRamp": [
+          "#2a2b2c",
+          "#4c4d50",
+          "#6e6f73",
+          "#909196",
+          "#a9abb1",
+          "#c7c8cc",
+          "#e1e2e4",
+          "#f6f7f7"
+        ]
+      },
+      "board-amber": {
+        "role": "tertiary",
+        "displayName": "Board Amber",
+        "canonical": "#ffcc00",
+        "tonalRamp": [
+          "#403300",
+          "#735c00",
+          "#a68500",
+          "#d9ad00",
+          "#ffcc00",
+          "#ffde59",
+          "#ffeda6",
+          "#fffae6"
+        ]
+      },
+      "board-error": {
+        "role": "tertiary",
+        "displayName": "Board Error",
+        "canonical": "#ff8a7a",
+        "tonalRamp": [
+          "#40231f",
+          "#733e37",
+          "#a65a4f",
+          "#d97568",
+          "#ff8a7a",
+          "#ffb3a9",
+          "#ffd6d0",
+          "#fff3f2"
+        ]
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#10151c",
+        "tonalRamp": [
+          "#040507",
+          "#07090d",
+          "#0a0e12",
+          "#0e1218",
+          "#10151c",
+          "#64676b",
+          "#abadb0",
+          "#e7e8e8"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#171d26",
+        "tonalRamp": [
+          "#06070a",
+          "#0a0d11",
+          "#0f1319",
+          "#141920",
+          "#171d26",
+          "#686c72",
+          "#aeb0b3",
+          "#e8e8e9"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#eceef1",
+        "tonalRamp": [
+          "#3b3c3c",
+          "#6a6b6c",
+          "#999b9d",
+          "#c9cacd",
+          "#eceef1",
+          "#f3f4f6",
+          "#f8f9fa",
+          "#fdfdfe"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Map field title."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Task card title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Wordmark in the top bar."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Task text and Serbian notes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Branch labels, badges, panel headings."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Terminal, file names, commit hashes."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Labels, markers and line paths sliding to their new place (0.35-0.4s)."
+      },
+      {
+        "name": "station-spring",
+        "value": "spring(stiffness 520, damping 30, mass 0.7)",
+        "purpose": "A new station popping onto its line."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "900px"
+      },
+      {
+        "name": "compact-bar",
+        "value": "600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action, e.g. Save in the editor.",
+      "html": "<button class=\"ds-btn-primary\">Sačuvaj</button>",
+      "css": ".ds-btn-primary{background:#0067b1;color:#fff;border:1px solid #0067b1;border-radius:6px;padding:8px 16px;font:700 1rem Overpass Variable, system-ui, sans-serif;cursor:pointer}.ds-btn-primary:hover{border-color:#1f1d1e}.ds-btn-primary:focus-visible{outline:3px solid #0067b1;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Cancel and other quiet actions.",
+      "html": "<button class=\"ds-btn\">Odustani</button>",
+      "css": ".ds-btn{background:#fff;color:#1f1d1e;border:1px solid #d4d7dc;border-radius:6px;padding:8px 16px;font:700 1rem Overpass Variable, system-ui, sans-serif;cursor:pointer}.ds-btn:hover{border-color:#55585f}.ds-btn:focus-visible{outline:3px solid #0067b1;outline-offset:2px}"
+    },
+    {
+      "name": "Branch Label",
+      "kind": "chip",
+      "refersTo": "branch-label",
+      "description": "Branch name above its station, in the lane colour.",
+      "html": "<span class=\"ds-branch\">main</span>",
+      "css": ".ds-branch{display:inline-block;background:#0067b1;color:#fff;border-radius:4px;padding:3px 11px;font:800 14px Overpass Variable, system-ui, sans-serif}"
+    },
+    {
+      "name": "You Are Here Tag",
+      "kind": "custom",
+      "refersTo": "here-tag",
+      "description": "HEAD marker on top of the label stack.",
+      "html": "<span class=\"ds-here\">Vi ste ovde – HEAD</span>",
+      "css": ".ds-here{display:inline-block;background:#d9070f;color:#fff;border-radius:4px;padding:5px 12px;font:800 13px Overpass Variable, system-ui, sans-serif}"
+    },
+    {
+      "name": "File Chip",
+      "kind": "chip",
+      "refersTo": "file-chip",
+      "description": "A file with its git state; opens the editor.",
+      "html": "<button class=\"ds-file\"><span class=\"ds-dot\"></span><span class=\"ds-name\">cene.txt</span><span class=\"ds-state\">izmenjen</span></button>",
+      "css": ".ds-file{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #d4d7dc;border-radius:6px;padding:6px 10px;font:0.875rem Overpass Variable, system-ui, sans-serif;cursor:pointer}.ds-file:hover{border-color:#55585f}.ds-file:focus-visible{outline:3px solid #0067b1;outline-offset:2px}.ds-dot{width:10px;height:10px;border-radius:50%;background:#f39200}.ds-name{font-family:Overpass Mono Variable, monospace;font-weight:600;font-variant-ligatures:none}.ds-state{color:#55585f}"
+    },
+    {
+      "name": "Terminal Line",
+      "kind": "custom",
+      "refersTo": "terminal",
+      "description": "A command, its git output and the Serbian note.",
+      "html": "<div class=\"ds-term\"><div><span class=\"ds-p\">pekara (main) $</span> git commit -m \"Cene\"</div><div>[main 4f2a9c1] Cene</div><p class=\"ds-note\"><span class=\"ds-nd\"></span>Napravljen je commit 4f2a9c1.</p></div>",
+      "css": ".ds-term{background:#1b1b1d;color:#f2f2ee;font:14px/1.55 Overpass Mono Variable, monospace;padding:16px 24px;font-variant-ligatures:none}.ds-p{color:#ffcc00;font-weight:600}.ds-note{display:flex;gap:8px;margin:8px 0 0;font:1rem/1.45 Overpass Variable, system-ui, sans-serif;color:#a9abb1}.ds-nd{flex:none;width:12px;height:12px;margin-top:5px;border-radius:50%;border:3px solid #0067b1}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The City Line Map",
+    "overview": "The repository is drawn as a city transit diagram. Branches are lines in saturated colours, commits are stations (white discs with a dark ring), merge commits are interchanges, and HEAD is the red \"Vi ste ovde\" marker. The system is flat and confident; colour is reserved for meaning. Type is a signage sans (Overpass) with its own mono sibling. It rejects dark IDE panels with thin lines and neon accents.",
+    "keyCharacteristics": [
+      "Thick lines (10px) with large rounded corners; lane changes are vertical, placed between two stations.",
+      "One colour per branch lane, in a fixed order: blue, red, green, orange, purple, brown.",
+      "Stations are white discs with a 5px ring; interchanges are capsules; abandoned commits are dashed grey ghosts.",
+      "Dark terminal board with an amber prompt and a Serbian note under every command.",
+      "Flat surfaces, no shadows, no gradients, no glass."
+    ],
+    "rules": [
+      {
+        "name": "The One Lane, One Colour Rule",
+        "body": "A line colour always means the same lane for the whole session. Never use a line colour for decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Label Contrast Rule",
+        "body": "Every line colour carries its own label text colour (--line-N-on) that passes 4.5:1 on it; orange takes dark text, the rest take white (light theme) or night ink (dark theme).",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Is Not Enough Rule",
+        "body": "Conflicts carry a crossed hatch and abandoned commits a dash pattern, so neither state depends on colour alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Typed Characters Rule",
+        "body": "Code, file names and hashes never use ligatures: --no-ff must not render as --no-ﬀ.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do give every new branch lane the next line colour in order and keep it for the session.",
+      "Do keep lane changes vertical and in the gap between two stations, so they never cross a station name.",
+      "Do show abandoned commits as dashed ghosts instead of removing them.",
+      "Do pair every state colour with a second signal (hatch, dash, text).",
+      "Do disable ligatures for code, file names and hashes."
+    ],
+    "donts": [
+      "Don't use dark IDE panels with thin lines and neon accents.",
+      "Don't add shadows, gradients or glass; the system is flat.",
+      "Don't use coloured side stripes on cards or callouts.",
+      "Don't use a line colour for decoration."
+    ]
+  }
+}
