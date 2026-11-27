@@ -1,7 +1,7 @@
 import type { Level } from './types'
 
-export const mergeFf: Level = {
-  id: 'mergeFf',
+export const fastForward: Level = {
+  id: 'fast-forward',
   setup: {
     worktree: { 'index.html': '<h1>Pekara Kifla</h1>\n', 'cene.txt': 'kifla 50\n' },
     commands: [

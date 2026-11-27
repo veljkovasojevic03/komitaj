@@ -197,7 +197,7 @@ export const sr = {
       realCode:
         '$ git branch jelovnik\n$ git switch jelovnik\nSwitched to branch \'jelovnik\'\n$ git add jelovnik.html\n$ git commit -m "Stranica sa jelovnikom"\n[jelovnik 375d97d] Stranica sa jelovnikom\n 1 file changed, 1 insertion(+)\n create mode 100644 jelovnik.html\n$ git branch\n* jelovnik\n  main',
     },
-    mergeFf: {
+    'fast-forward': {
       title: 'Jelovnik ide na sajt',
       summary: 'git merge (fast-forward)',
       story:
