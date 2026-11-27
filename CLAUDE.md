@@ -52,7 +52,7 @@ Unit tests sit next to the code as `*.test.ts`.
 - All user-visible text goes through `t('key')`; never hard-code UI strings in components.
 - Levels are data files (id, i18n keys, initial state, goal spec, `optimalMoves`, solution commands).
 - Every level needs an automated solve test (unit + Playwright).
-- Conventional Commits, small logical commits. In every phase report, list git commands run + why.
+- Conventional Commits, small logical commits. Phase reports: done, how to check, test results, doubts.
 - Commit locally as you go, but `git push` only at the end of a phase, after asking the user and getting a yes.
 
 ## Key decisions
