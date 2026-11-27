@@ -8,7 +8,8 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 0 (setup + deploy pipeline): in progress.** Work one phase at a time; wait for user confirmation.
+**Phase 0 (setup + deploy pipeline): done, awaiting user confirmation. Next: Phase 1 (engine core).**
+Work one phase at a time; wait for user confirmation before starting the next.
 
 ## Stack
 
