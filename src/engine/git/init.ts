@@ -15,6 +15,10 @@ export function gitInit(ctx: Ctx, args: string[]): void {
     branches: {},
     head: { kind: 'branch', name: DEFAULT_BRANCH },
     index: {},
+    unmerged: {},
+    merge: null,
+    origHead: null,
+    detachedAt: null,
   }
   if (!quiet) ctx.out(`Initialized empty Git repository in ${dir}`)
   ctx.emit({ type: 'repoInitialized', branch: DEFAULT_BRANCH })

@@ -19,8 +19,9 @@ export interface CommitObject {
   tree: Hash
   parents: Hash[]
   message: string
-  /** Unix seconds; author and committer time are the same. */
-  timestamp: number
+  /** Unix seconds. They differ for rebased commits (author time is kept). */
+  authorTime: number
+  committerTime: number
 }
 
 export type GitObject = BlobObject | TreeObject | CommitObject
@@ -51,8 +52,31 @@ export interface GitRepo {
   objects: Record<Hash, GitObject>
   branches: Record<string, Hash>
   head: Head
-  /** Staging area: file name -> blob hash. */
+  /** Staging area: file name -> blob hash (resolved entries only). */
   index: Record<string, Hash>
+  /** Conflicted paths during a merge: index stages 1 (base), 2 (ours), 3 (theirs). */
+  unmerged: Record<string, UnmergedEntry>
+  /** Set while a conflicted merge waits for `git commit` or `git merge --abort`. */
+  merge: MergeState | null
+  /** Previous HEAD, written by merge, reset and rebase. */
+  origHead: Hash | null
+  /** Commit HEAD was detached at (for "HEAD detached at/from"). */
+  detachedAt: Hash | null
+}
+
+export interface UnmergedEntry {
+  base?: Hash
+  ours?: Hash
+  theirs?: Hash
+}
+
+export interface MergeState {
+  /** MERGE_HEAD: the commit being merged in. */
+  head: Hash
+  /** MERGE_MSG without the commented conflict list. */
+  message: string
+  /** Paths the merge changed; `--abort` restores these from HEAD. */
+  touched: string[]
 }
 
 export interface OutputLine {
@@ -68,6 +92,11 @@ export type EngineEvent =
   | { type: 'branchDeleted'; name: string; hash: Hash }
   | { type: 'branchMoved'; name: string; from: Hash; to: Hash }
   | { type: 'headAttached'; branch: string }
+  | { type: 'headDetached'; hash: Hash }
+  | { type: 'headMoved'; from: Hash | null; to: Hash }
+  | { type: 'mergeConflict'; paths: string[] }
+  | { type: 'mergeAborted' }
+  | { type: 'commitsRewritten'; mapping: Record<Hash, Hash> }
   | { type: 'indexChanged'; paths: string[] }
   | { type: 'worktreeChanged'; paths: string[] }
   | { type: 'clearTerminal' }
@@ -115,6 +144,37 @@ export type ExplanationCode =
   | 'shellInvalidName'
   | 'parseError'
   | 'help'
+  | 'mergeAlreadyUpToDate'
+  | 'mergeFastForward'
+  | 'mergeDone'
+  | 'mergeConflict'
+  | 'mergeNotPossible'
+  | 'mergeNothingToMerge'
+  | 'mergeLocalChanges'
+  | 'mergeNoAbort'
+  | 'mergeAborted'
+  | 'mergeConcluded'
+  | 'commitUnmerged'
+  | 'detached'
+  | 'detachedLeavingCommits'
+  | 'switchNeedsDetach'
+  | 'revertDone'
+  | 'revertMerge'
+  | 'revertConflictUnsupported'
+  | 'revertLocalChanges'
+  | 'resetSoft'
+  | 'resetMixed'
+  | 'resetHard'
+  | 'resetPaths'
+  | 'resetBadRevision'
+  | 'resetSoftInMerge'
+  | 'rebaseDone'
+  | 'rebaseUpToDate'
+  | 'rebaseFastForward'
+  | 'rebaseBadUpstream'
+  | 'rebaseDirty'
+  | 'rebaseConflictUnsupported'
+  | 'badRevision'
 
 export interface CommandResult {
   state: RepoState

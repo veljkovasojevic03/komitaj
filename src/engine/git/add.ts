@@ -17,7 +17,11 @@ export function gitAdd(ctx: Ctx, args: string[]): void {
     return
   }
 
-  const known = new Set([...Object.keys(worktree), ...Object.keys(repo.index)])
+  const known = new Set([
+    ...Object.keys(worktree),
+    ...Object.keys(repo.index),
+    ...Object.keys(repo.unmerged),
+  ])
   const paths = new Set<string>()
   if (all || pathspecs.includes('.')) {
     for (const p of known) paths.add(p)
@@ -36,9 +40,12 @@ export function gitAdd(ctx: Ctx, args: string[]): void {
   const changed: string[] = []
   for (const path of paths) {
     const before = repo.index[path]
+    // Adding a conflicted path marks it as resolved.
+    const wasUnmerged = path in repo.unmerged
+    delete repo.unmerged[path]
     if (path in worktree) repo.index[path] = writeBlob(repo, worktree[path])
     else delete repo.index[path]
-    if (repo.index[path] !== before) changed.push(path)
+    if (repo.index[path] !== before || wasUnmerged) changed.push(path)
   }
   if (changed.length) ctx.emit({ type: 'indexChanged', paths: changed.sort() })
   ctx.explain('addDone', { count: changed.length })

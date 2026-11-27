@@ -165,7 +165,10 @@ describe('run', () => {
     const { state } = play(['git init', 'touch a', 'git add a'])
     const commit = run(state, 'git commit -m first')
     const hash = commit.state.git!.branches.main
-    expect(commit.events).toEqual([{ type: 'commitCreated', hash, parents: [], branch: 'main' }])
+    expect(commit.events).toEqual([
+      { type: 'headMoved', from: null, to: hash },
+      { type: 'commitCreated', hash, parents: [], branch: 'main' },
+    ])
 
     const created = run(commit.state, 'git switch -c feature')
     expect(created.events).toEqual([
@@ -197,7 +200,7 @@ describe('run', () => {
       code: 'unknownGitCommand',
       params: { suggestion: 'commit' },
     })
-    expect(run(createRepo(), 'git merge x').explanation).toMatchObject({ code: 'unsupported' })
+    expect(run(createRepo(), 'git stash').explanation).toMatchObject({ code: 'unsupported' })
     expect(run(createRepo(), 'foo').explanation).toMatchObject({ code: 'unknownCommand' })
     const noMessage = play(['git init', 'touch a', 'git add a', 'git commit']).last
     expect(noMessage.explanation).toEqual({ code: 'commitNeedsMessage' })

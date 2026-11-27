@@ -122,7 +122,9 @@ export function gitBranch(ctx: Ctx, args: string[]): void {
   if (rest.length === 0) {
     const lines: string[] = []
     if (repo.head.kind === 'detached')
-      lines.push(`* (HEAD detached at ${shortHash(repo.head.hash)})`)
+      lines.push(
+        `* (HEAD detached ${repo.head.hash === repo.detachedAt ? 'at' : 'from'} ${shortHash(repo.detachedAt ?? repo.head.hash)})`,
+      )
     for (const name of sortedNames(Object.keys(repo.branches))) {
       const current = repo.head.kind === 'branch' && repo.head.name === name
       lines.push(`${current ? '*' : ' '} ${name}`)

@@ -1,11 +1,21 @@
 import type { Ctx } from '../context'
-import { computeStatus, headCommit, type Status } from '../repo'
+import { computeStatus, headCommit, type Status, type UnmergedCode } from '../repo'
 import { shortHash } from '../objects'
 import type { GitRepo } from '../types'
 
 const LABELS = { A: 'new file:', M: 'modified:', D: 'deleted:', R: 'renamed:' } as const
 
 const label = (status: keyof typeof LABELS) => LABELS[status].padEnd(12)
+
+const UNMERGED_LABELS: Record<UnmergedCode, string> = {
+  UU: 'both modified:',
+  AA: 'both added:',
+  DU: 'deleted by us:',
+  UD: 'deleted by them:',
+  AU: 'added by us:',
+  UA: 'added by them:',
+  DD: 'both deleted:',
+}
 
 /**
  * Long-format status lines. `forCommit` switches to the variant `git commit`
@@ -17,21 +27,52 @@ export function longStatus(repo: GitRepo, status: Status, forCommit = false): st
   lines.push(
     repo.head.kind === 'branch'
       ? `On branch ${repo.head.name}`
-      : `HEAD detached at ${shortHash(repo.head.hash)}`,
+      : `HEAD detached ${repo.head.hash === repo.detachedAt ? 'at' : 'from'} ${shortHash(repo.detachedAt ?? repo.head.hash)}`,
   )
   if (unborn) lines.push('', forCommit ? 'Initial commit' : 'No commits yet', '')
+  if (repo.merge) {
+    if (status.unmerged.length) {
+      lines.push(
+        'You have unmerged paths.',
+        '  (fix conflicts and run "git commit")',
+        '  (use "git merge --abort" to abort the merge)',
+        '',
+      )
+    } else {
+      lines.push(
+        'All conflicts fixed but you are still merging.',
+        '  (use "git commit" to conclude merge)',
+        '',
+      )
+    }
+  }
 
   if (status.staged.length) {
-    lines.push(
-      'Changes to be committed:',
-      unborn
-        ? '  (use "git rm --cached <file>..." to unstage)'
-        : '  (use "git restore --staged <file>..." to unstage)',
-    )
+    lines.push('Changes to be committed:')
+    // git leaves out the unstage hint while a merge is in progress.
+    if (!repo.merge) {
+      lines.push(
+        unborn
+          ? '  (use "git rm --cached <file>..." to unstage)'
+          : '  (use "git restore --staged <file>..." to unstage)',
+      )
+    }
     for (const c of status.staged) {
       lines.push(`\t${label(c.status)}${c.status === 'R' ? `${c.from} -> ${c.path}` : c.path}`)
     }
     lines.push('')
+  }
+
+  if (status.unmerged.length) {
+    const anyDeletion = status.unmerged.some((u) => u.code.includes('D'))
+    lines.push(
+      'Unmerged paths:',
+      anyDeletion
+        ? '  (use "git add/rm <file>..." as appropriate to mark resolution)'
+        : '  (use "git add <file>..." to mark resolution)',
+      ...status.unmerged.map((u) => `	${UNMERGED_LABELS[u.code].padEnd(17)}${u.path}`),
+      '',
+    )
   }
 
   if (status.unstaged.length) {
@@ -57,7 +98,7 @@ export function longStatus(repo: GitRepo, status: Status, forCommit = false): st
   }
 
   if (status.staged.length === 0) {
-    if (status.unstaged.length) {
+    if (status.unstaged.length || status.unmerged.length) {
       lines.push('no changes added to commit (use "git add" and/or "git commit -a")')
     } else if (status.untracked.length) {
       lines.push('nothing added to commit but untracked files present (use "git add" to track)')
@@ -80,6 +121,7 @@ export function shortStatus(status: Status): string[] {
     row.y = c.status
     rows.set(c.path, row)
   }
+  for (const u of status.unmerged) rows.set(u.path, { x: u.code[0], y: u.code[1] })
   const tracked = [...rows.entries()]
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([path, r]) => `${r.x}${r.y} ${r.from ? `${r.from} -> ${path}` : path}`)

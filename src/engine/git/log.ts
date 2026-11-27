@@ -35,7 +35,7 @@ export function walkCommits(repo: GitRepo, starts: Hash[]): Hash[] {
   const queue = [...new Set(starts)]
   const result: Hash[] = []
   while (queue.length) {
-    queue.sort((a, b) => getCommit(repo, b).timestamp - getCommit(repo, a).timestamp)
+    queue.sort((a, b) => getCommit(repo, b).committerTime - getCommit(repo, a).committerTime)
     const hash = queue.shift()!
     if (seen.has(hash)) continue
     seen.add(hash)
@@ -51,7 +51,7 @@ function formatFull(repo: GitRepo, hash: Hash, who: Identity): string[] {
   if (c.parents.length > 1) lines.push(`Merge: ${c.parents.map(shortHash).join(' ')}`)
   lines.push(
     `Author: ${who.name} <${who.email}>`,
-    `Date:   ${formatDate(c.timestamp, who.tzOffset)}`,
+    `Date:   ${formatDate(c.authorTime, who.tzOffset)}`,
     '',
     ...c.message
       .replace(/\n$/, '')

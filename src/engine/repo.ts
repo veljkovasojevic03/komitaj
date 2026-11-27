@@ -1,7 +1,7 @@
 // Read-side helpers over the repository: refs, revisions, ancestry and status.
 
 import { blobHash, compareNames, getCommit, getTreeEntries, sortedNames } from './objects'
-import type { GitRepo, Hash, RepoState } from './types'
+import type { GitRepo, Hash, RepoState, UnmergedEntry } from './types'
 
 export function headCommit(repo: GitRepo): Hash | null {
   return repo.head.kind === 'detached' ? repo.head.hash : (repo.branches[repo.head.name] ?? null)
@@ -34,6 +34,8 @@ export function resolveRevision(repo: GitRepo, rev: string): Hash | null {
 
 function resolveBase(repo: GitRepo, name: string): Hash | null {
   if (name === 'HEAD' || name === '@') return headCommit(repo)
+  if (name === 'ORIG_HEAD') return repo.origHead
+  if (name === 'MERGE_HEAD') return repo.merge?.head ?? null
   if (name in repo.branches) return repo.branches[name]
   if (/^[0-9a-f]{4,40}$/.test(name)) {
     const found = Object.keys(repo.objects).filter(
@@ -58,6 +60,29 @@ export function isAncestor(repo: GitRepo, ancestor: Hash, descendant: Hash): boo
   return false
 }
 
+function ancestors(repo: GitRepo, start: Hash): Set<Hash> {
+  const seen = new Set<Hash>()
+  const stack = [start]
+  while (stack.length) {
+    const h = stack.pop()!
+    if (seen.has(h)) continue
+    seen.add(h)
+    stack.push(...getCommit(repo, h).parents)
+  }
+  return seen
+}
+
+/** Best common ancestor of two commits (the newest one if there are several). */
+export function mergeBase(repo: GitRepo, a: Hash, b: Hash): Hash | null {
+  const fromA = ancestors(repo, a)
+  const common = [...ancestors(repo, b)].filter((h) => fromA.has(h))
+  const best = common.filter(
+    (c) => !common.some((other) => other !== c && isAncestor(repo, c, other)),
+  )
+  best.sort((x, y) => getCommit(repo, y).committerTime - getCommit(repo, x).committerTime)
+  return best[0] ?? null
+}
+
 /** Simplified `git check-ref-format --branch`. */
 export function isValidBranchName(name: string): boolean {
   if (name === '' || name === 'HEAD' || name === '@' || name.startsWith('-')) return false
@@ -71,10 +96,20 @@ export function isValidBranchName(name: string): boolean {
 export type StagedChange =
   { status: 'A' | 'M' | 'D'; path: string } | { status: 'R'; path: string; from: string }
 
+/** Unmerged path codes as in `git status -s`: UU, AA, DU (deleted by us), UD, ... */
+export type UnmergedCode = 'UU' | 'AA' | 'DU' | 'UD' | 'AU' | 'UA' | 'DD'
+
 export interface Status {
   staged: StagedChange[]
+  unmerged: { code: UnmergedCode; path: string }[]
   unstaged: { status: 'M' | 'D'; path: string }[]
   untracked: string[]
+}
+
+function unmergedCode(e: UnmergedEntry): UnmergedCode {
+  if (!e.base) return e.ours && e.theirs ? 'AA' : e.ours ? 'AU' : 'UA'
+  if (e.ours && e.theirs) return 'UU'
+  return e.ours ? 'UD' : e.theirs ? 'DU' : 'DD'
 }
 
 export function computeStatus(state: RepoState, repo: GitRepo): Status {
@@ -85,7 +120,9 @@ export function computeStatus(state: RepoState, repo: GitRepo): Status {
   const added: string[] = []
   const deleted: string[] = []
   const modified: string[] = []
+  const unmergedPaths = new Set(Object.keys(repo.unmerged))
   for (const path of sortedNames(new Set([...Object.keys(head), ...Object.keys(index)]))) {
+    if (unmergedPaths.has(path)) continue
     if (!(path in head)) added.push(path)
     else if (!(path in index)) deleted.push(path)
     else if (head[path] !== index[path]) modified.push(path)
@@ -117,10 +154,16 @@ export function computeStatus(state: RepoState, repo: GitRepo): Status {
     else if (blobHash(worktree[path]) !== index[path]) unstaged.push({ status: 'M', path })
   }
 
-  const untracked = sortedNames(Object.keys(worktree).filter((p) => !(p in index)))
-  return { staged, unstaged, untracked }
+  const untracked = sortedNames(
+    Object.keys(worktree).filter((p) => !(p in index) && !unmergedPaths.has(p)),
+  )
+  const unmerged = sortedNames(unmergedPaths).map((path) => ({
+    path,
+    code: unmergedCode(repo.unmerged[path]),
+  }))
+  return { staged, unmerged, unstaged, untracked }
 }
 
 export function isClean(status: Status): boolean {
-  return status.staged.length === 0 && status.unstaged.length === 0
+  return status.staged.length === 0 && status.unstaged.length === 0 && status.unmerged.length === 0
 }

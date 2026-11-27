@@ -69,11 +69,12 @@ export function writeCommit(
   commit: Omit<CommitObject, 'type'>,
   who: Identity,
 ): Hash {
-  const signature = `${who.name} <${who.email}> ${commit.timestamp} ${formatTimezone(who.tzOffset)}`
+  const sign = (time: number) =>
+    `${who.name} <${who.email}> ${time} ${formatTimezone(who.tzOffset)}`
   const text =
     `tree ${commit.tree}\n` +
     commit.parents.map((p) => `parent ${p}\n`).join('') +
-    `author ${signature}\ncommitter ${signature}\n\n${commit.message}`
+    `author ${sign(commit.authorTime)}\ncommitter ${sign(commit.committerTime)}\n\n${commit.message}`
   const hash = hashObject('commit', encoder.encode(text))
   repo.objects[hash] ??= { type: 'commit', ...commit, parents: [...commit.parents] }
   return hash
