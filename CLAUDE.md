@@ -8,7 +8,7 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 0 (setup + deploy pipeline): done, awaiting user confirmation. Next: Phase 1 (engine core).**
+**Phase 1 (engine core): done, awaiting user confirmation. Next: Phase 2 (engine advanced).**
 Work one phase at a time; wait for user confirmation before starting the next.
 
 ## Stack
@@ -25,8 +25,10 @@ src/engine/   pure TS git simulator (no React/DOM/Node imports; enforced by ESLi
 src/levels/   one data file per level + registry
 src/ui/       React components and styles
 src/i18n/     sr.ts (source of truth for keys), t() / format()
-scripts/      dev scripts (real-git comparison harness, Phase 1)
+scripts/      dev scripts
 tests/e2e/    Playwright tests (run against the production build)
+tests/git-compare/  real-git harness + scenarios (vitest.git-compare.config.ts)
+docs/engine-vs-git.md  intentional differences from real git (keep up to date)
 ```
 
 Unit tests sit next to the code as `*.test.ts`.
@@ -40,11 +42,13 @@ Unit tests sit next to the code as `*.test.ts`.
 | `npm run e2e`                     | Playwright e2e (builds, then serves via `vite preview` on :4173) |
 | `npm run build`                   | typecheck + production build to `dist/`                          |
 | `npm run lint` / `npm run format` | ESLint / Prettier                                                |
-| git-compare                       | real-git comparison harness, added in Phase 1                    |
+| `npm run git-compare`             | engine vs real git CLI on every scenario (needs git on PATH)     |
 
 ## Conventions
 
-- Engine purity: `src/engine` takes command string + state, returns new state + output + semantic events.
+- Engine purity: `run(state, input)` returns new state + output lines + semantic events + exit code +
+  explanation code (UI maps codes to Serbian text; the engine has no i18n). Input state is never mutated.
+- Every new engine command or edge case gets a git-compare scenario; differences go in `docs/engine-vs-git.md`.
 - All user-visible text goes through `t('key')`; never hard-code UI strings in components.
 - Levels are data files (id, i18n keys, initial state, goal spec, `optimalMoves`, solution commands).
 - Every level needs an automated solve test (unit + Playwright).
@@ -54,11 +58,12 @@ Unit tests sit next to the code as `*.test.ts`.
 ## Key decisions
 
 - Goal check compares structure (DAG topology, branches, HEAD, optionally files/index), never hashes.
-- Deterministic 7-hex short hashes. Moves count git commands only. Hints: step 2 caps at 2★, step 3 at 1★.
+- Hashes are real git SHA-1 object ids (fixed identity `Ti <ti@example.com>`, clock +60 s per commit),
+  so they match real git exactly; UI shows 7-hex short form. Moves count git commands only. Hints: step 2 caps at 2★, step 3 at 1★.
 - Terminal output mimics real git (English) with a Serbian explanation; UI Serbian Latin.
 - Graph horizontal, left → right, colored lanes. Dark/light themes (system + toggle). Animations ≲0.5 s,
   respect `prefers-reduced-motion`. Sound off by default. Desktop first.
 - Graph left vs right: decided with the user on a mockup in Phase 3.
-- Hosting: GitHub Pages via `.github/workflows/ci.yml` (lint, format, typecheck, unit, e2e, then deploy on
+- Hosting: GitHub Pages via `.github/workflows/ci.yml` (lint, format, typecheck, unit, git-compare, e2e, then deploy on
   `main`). Vite `base: '/komitaj/'`. Repo: github.com/veljkovasojevic03/komitaj (public, MIT).
 - Out of MVP: fake GitHub (Phase 8), English (Phase 9), rebase conflicts, stash, cherry-pick, tags.
