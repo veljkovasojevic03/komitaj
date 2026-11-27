@@ -7,6 +7,11 @@ import { gitCommit } from './git/commit'
 import { gitDiff } from './git/diff'
 import { gitInit } from './git/init'
 import { gitLog } from './git/log'
+import { gitMerge } from './git/merge'
+import { gitRebase } from './git/rebase'
+import { gitReset } from './git/reset'
+import { gitRevert } from './git/revert'
+import { gitRm } from './git/rm'
 import { gitStatus } from './git/status'
 import { gitCheckout, gitSwitch } from './git/switch'
 import { parseCommand } from './parse'
@@ -25,16 +30,16 @@ const GIT_COMMANDS: Record<string, GitCommand> = {
   switch: gitSwitch,
   checkout: gitCheckout,
   diff: gitDiff,
+  merge: gitMerge,
+  revert: gitRevert,
+  reset: gitReset,
+  rebase: gitRebase,
+  rm: gitRm,
 }
 
 /** Real git commands that Komitaj does not simulate (yet); used for suggestions too. */
 const KNOWN_GIT_COMMANDS = [
-  'merge',
-  'rebase',
-  'reset',
-  'revert',
   'restore',
-  'rm',
   'mv',
   'stash',
   'cherry-pick',
