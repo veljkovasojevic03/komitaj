@@ -56,3 +56,23 @@ export function Mark() {
     </svg>
   )
 }
+
+export function BackIcon() {
+  return (
+    <svg {...common}>
+      <path d="M12 4 6 10l6 6" />
+    </svg>
+  )
+}
+
+/** A five-point star; `filled` for earned stars, outline for missing ones. */
+export function StarIcon({ filled, size = 20 }: { filled: boolean; size?: number }) {
+  return (
+    <svg {...common} width={size} height={size} strokeWidth={1.75}>
+      <path
+        d="M10 2.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2L10 14.3l-4.6 2.5.9-5.2-3.8-3.6 5.2-.7Z"
+        fill={filled ? 'currentColor' : 'none'}
+      />
+    </svg>
+  )
+}

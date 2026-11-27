@@ -11,7 +11,10 @@ import {
   type OutputLine,
   type RepoState,
 } from '../engine'
+import type { Level } from '../levels'
+import { gitSubcommand, goalMismatches, starsFor, startState, targetState } from '../levels/goal'
 import { explanationText } from './explain'
+import { useProgress, type LevelResult } from './progress'
 
 export interface TerminalEntry {
   id: number
@@ -24,22 +27,41 @@ export interface TerminalEntry {
 
 export type Layout = 'graph-left' | 'graph-right'
 
+export interface LevelSession {
+  level: Level
+  target: RepoState
+  phase: 'intro' | 'play' | 'done'
+  /** Hint steps revealed (0-3); kept on restart so hints still cap the stars. */
+  hints: number
+  result: LevelResult | null
+}
+
 interface GameState {
+  /** The state a restart returns to. */
+  start: RepoState
   repo: RepoState
   entries: TerminalEntry[]
   history: string[]
   /** Events of the last command; `eventSeq` changes with every command. */
   events: EngineEvent[]
   eventSeq: number
+  /** Successful git commands since the (re)start. */
   moves: number
+  /** Git subcommands that succeeded since the (re)start. */
+  used: string[]
   editing: string | null
   layout: Layout
+  session: LevelSession | null
   execute: (input: string) => void
   saveFile: (path: string, content: string) => void
   openEditor: (path: string) => void
   closeEditor: () => void
   restart: () => void
   setLayout: (layout: Layout) => void
+  openPlayground: () => void
+  openLevel: (level: Level) => void
+  beginLevel: () => void
+  takeHint: () => void
 }
 
 /** Prompt in the style of git's bash prompt: `pekara (main|MERGING) $`. */
@@ -64,64 +86,109 @@ function storedLayout(): Layout {
   }
 }
 
-export const useGame = create<GameState>((set, get) => ({
-  repo: createRepo(),
-  entries: [],
-  history: [],
-  events: [],
-  eventSeq: 0,
-  moves: 0,
-  editing: null,
-  layout: storedLayout(),
+/** A fresh terminal and move count on `start`. */
+function fresh(start: RepoState, eventSeq: number) {
+  return {
+    start,
+    repo: start,
+    entries: [],
+    events: [],
+    eventSeq: eventSeq + 1,
+    moves: 0,
+    used: [],
+    editing: null,
+  }
+}
 
-  execute: (input) => {
-    const { repo, entries, history, eventSeq, moves } = get()
-    const trimmed = input.trim()
-    const result = run(repo, trimmed)
-    const cleared = result.events.some((e) => e.type === 'clearTerminal')
-    const entry: TerminalEntry = {
-      id: nextId++,
-      prompt: promptFor(repo),
-      input: trimmed,
-      output: result.output,
-      note: result.explanation ? explanationText(result.explanation) : undefined,
-      exitCode: result.exitCode,
-    }
-    set({
-      repo: result.state,
-      entries: cleared ? [] : [...entries, entry],
-      history: trimmed && history[history.length - 1] !== trimmed ? [...history, trimmed] : history,
-      events: result.events,
-      eventSeq: eventSeq + 1,
-      moves: moves + (result.isGit ? 1 : 0),
-    })
-  },
+export const useGame = create<GameState>((set, get) => {
+  /** After any change during play: finish the level once the goal is met. */
+  const checkGoal = () => {
+    const { session, repo, moves, used } = get()
+    if (session?.phase !== 'play') return
+    if (goalMismatches(session.level.goal, repo, session.target, new Set(used)).length) return
+    const result: LevelResult = { stars: starsFor(session.level, moves, session.hints), moves }
+    useProgress.getState().record(session.level.id, result)
+    set({ session: { ...session, phase: 'done', result }, editing: null })
+  }
 
-  saveFile: (path, content) => {
-    const { repo, eventSeq } = get()
-    const result = writeFile(repo, path, content)
-    set({ repo: result.state, events: result.events, eventSeq: eventSeq + 1, editing: null })
-  },
+  return {
+    ...fresh(createRepo(), 0),
+    history: [],
+    layout: storedLayout(),
+    session: null,
 
-  openEditor: (path) => set({ editing: path }),
-  closeEditor: () => set({ editing: null }),
+    execute: (input) => {
+      const { repo, entries, history, eventSeq, moves, used } = get()
+      const trimmed = input.trim()
+      const result = run(repo, trimmed)
+      const cleared = result.events.some((e) => e.type === 'clearTerminal')
+      const entry: TerminalEntry = {
+        id: nextId++,
+        prompt: promptFor(repo),
+        input: trimmed,
+        output: result.output,
+        note: result.explanation ? explanationText(result.explanation) : undefined,
+        exitCode: result.exitCode,
+      }
+      // Moves count successful git commands only: a typo costs no star.
+      const counted = result.isGit && result.exitCode === 0
+      const sub = counted ? gitSubcommand(trimmed) : null
+      set({
+        repo: result.state,
+        entries: cleared ? [] : [...entries, entry],
+        history:
+          trimmed && history[history.length - 1] !== trimmed ? [...history, trimmed] : history,
+        events: result.events,
+        eventSeq: eventSeq + 1,
+        moves: moves + (counted ? 1 : 0),
+        used: sub && !used.includes(sub) ? [...used, sub] : used,
+      })
+      checkGoal()
+    },
 
-  restart: () =>
-    set({
-      repo: createRepo(),
-      entries: [],
-      events: [],
-      eventSeq: get().eventSeq + 1,
-      moves: 0,
-      editing: null,
-    }),
+    saveFile: (path, content) => {
+      const { repo, eventSeq } = get()
+      const result = writeFile(repo, path, content)
+      set({ repo: result.state, events: result.events, eventSeq: eventSeq + 1, editing: null })
+      checkGoal()
+    },
 
-  setLayout: (layout) => {
-    try {
-      localStorage.setItem(LAYOUT_KEY, layout)
-    } catch {
-      // Storage may be blocked; the choice still applies for this visit.
-    }
-    set({ layout })
-  },
-}))
+    openEditor: (path) => set({ editing: path }),
+    closeEditor: () => set({ editing: null }),
+
+    restart: () => {
+      const { start, eventSeq, session } = get()
+      set({
+        ...fresh(start, eventSeq),
+        session: session && { ...session, phase: 'play', result: null },
+      })
+    },
+
+    setLayout: (layout) => {
+      try {
+        localStorage.setItem(LAYOUT_KEY, layout)
+      } catch {
+        // Storage may be blocked; the choice still applies for this visit.
+      }
+      set({ layout })
+    },
+
+    openPlayground: () => set({ ...fresh(createRepo(), get().eventSeq), session: null }),
+
+    openLevel: (level) =>
+      set({
+        ...fresh(startState(level), get().eventSeq),
+        session: { level, target: targetState(level), phase: 'intro', hints: 0, result: null },
+      }),
+
+    beginLevel: () => {
+      const { session } = get()
+      if (session) set({ session: { ...session, phase: 'play' } })
+    },
+
+    takeHint: () => {
+      const { session } = get()
+      if (session && session.hints < 3) set({ session: { ...session, hints: session.hints + 1 } })
+    },
+  }
+})

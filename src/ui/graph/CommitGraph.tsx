@@ -158,7 +158,14 @@ function YouAreHere({ layout }: { layout: GraphLayout }) {
   )
 }
 
-export function CommitGraph({ repo }: { repo: GitRepo | null }) {
+interface CommitGraphProps {
+  repo: GitRepo | null
+  label?: string
+  /** Shrink the whole map into its box (for the small target map); never scrolls. */
+  fit?: boolean
+}
+
+export function CommitGraph({ repo, label = t('graph.label'), fit = false }: CommitGraphProps) {
   const layout = useMemo(() => layoutGraph(repo), [repo])
   const scroller = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
@@ -180,18 +187,17 @@ export function CommitGraph({ repo }: { repo: GitRepo | null }) {
     Math.max(1, ...layout.labels.map((l) => l.stack + 1)) * (LABEL_H + LABEL_GAP) + 20
   const width = Math.max(layout.width + COL_WIDTH, 320)
   const height = layout.height + labelSpace + 90
-  // A small map is enlarged to own its field; a large one keeps 1:1 and scrolls.
-  const scale =
-    box.width && box.height
-      ? Math.min(MAX_SCALE, Math.max(1, Math.min(box.width / width, box.height / height)))
-      : 1
+  // A small map is enlarged to own its field; a large one keeps 1:1 and scrolls
+  // (or, with `fit`, shrinks to fit).
+  const room = Math.min(box.width / width, box.height / height)
+  const scale = !box.width || !box.height ? 1 : Math.min(MAX_SCALE, fit ? room : Math.max(1, room))
   const headNode = layout.nodes.find((n) => n.hash === layout.head.hash)
   const headX = headNode === undefined ? undefined : headNode.x * scale
 
   // Keep the current station in view as the map grows to the right.
   useEffect(() => {
     const el = scroller.current
-    if (!el || headX === undefined) return
+    if (!el || headX === undefined || fit) return
     // Scroll only as far as needed to show the current station with some room
     // to its right; older history stays visible as long as it fits.
     const margin = 160
@@ -201,14 +207,14 @@ export function CommitGraph({ repo }: { repo: GitRepo | null }) {
     } else if (headX - margin < left) {
       el.scrollTo({ left: Math.max(0, headX - margin), behavior: 'smooth' })
     }
-  }, [headX])
+  }, [headX, fit])
 
   if (!repo) {
     return <p className="graph-empty">{t('graph.empty')}</p>
   }
 
   return (
-    <div className="graph-scroll" ref={scroller}>
+    <div className={fit ? 'graph-scroll graph-fit' : 'graph-scroll'} ref={scroller}>
       {layout.unborn && (
         <p className="graph-empty">{t('graph.unborn', { branch: layout.head.branch ?? 'main' })}</p>
       )}
@@ -218,7 +224,7 @@ export function CommitGraph({ repo }: { repo: GitRepo | null }) {
         height={height * scale}
         viewBox={`0 ${-labelSpace} ${width} ${height}`}
         role="img"
-        aria-label={t('graph.label')}
+        aria-label={label}
       >
         <Lines layout={layout} />
         <Stations layout={layout} />

@@ -52,7 +52,7 @@ for (const [name, commands] of Object.entries(scenarios)) {
     })
     page.on('console', (m) => m.type() === 'error' && errors.push(`${name}: ${m.text()}`))
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
-    await page.goto(base)
+    await page.goto(`${base}#/dev`)
     const input = page.getByLabel('Komanda')
     for (const c of commands) {
       await input.fill(c)

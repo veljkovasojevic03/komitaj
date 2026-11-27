@@ -1,104 +1,63 @@
+import { useEffect } from 'react'
 import { t } from '../i18n'
 import { FileEditor } from './files/FileEditor'
 import { FilePanel } from './files/FilePanel'
-import { CommitGraph } from './graph/CommitGraph'
-import { MoonIcon, Mark, RestartIcon, SunIcon } from './icons'
-import { useGame, type Layout } from './store'
+import { GameScreen } from './GameScreen'
+import { RestartIcon } from './icons'
+import { useGame } from './store'
 import { Terminal } from './terminal/Terminal'
-import { useTheme } from './theme'
 
-// Temporary dev page (Phase 3): type commands and watch the map. The level
-// screen in Phase 4 reuses these components.
+// Dev page (#/dev): type commands and watch the map, no goal. It becomes the
+// sandbox in Phase 6.
 export function Playground() {
-  const repo = useGame((s) => s.repo)
   const moves = useGame((s) => s.moves)
   const editing = useGame((s) => s.editing)
-  const layout = useGame((s) => s.layout)
-  const setLayout = useGame((s) => s.setLayout)
   const restart = useGame((s) => s.restart)
-  const [theme, toggleTheme] = useTheme()
+  const openPlayground = useGame((s) => s.openPlayground)
+  const inLevel = useGame((s) => s.session !== null)
 
-  const layouts: [Layout, string][] = [
-    ['graph-left', t('settings.graphLeft')],
-    ['graph-right', t('settings.graphRight')],
-  ]
+  useEffect(() => {
+    openPlayground()
+  }, [openPlayground])
 
+  // Until the effect above runs, the store may still hold a level.
+  if (inLevel) return null
   return (
-    <div className="app" data-layout={layout}>
-      <header className="topbar">
-        <div className="brand">
-          <Mark />
-          <span className="brand-name">{t('app.name')}</span>
-        </div>
-        <span className="badge">{t('playground.badge')}</span>
-        <span className="topbar-title">{t('playground.title')}</span>
-        <div className="topbar-spacer" />
-        <div className="segmented" role="group" aria-label={t('settings.layout')}>
-          {layouts.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={layout === value}
-              className="segmented-item"
-              onClick={() => setLayout(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <span className="moves" aria-live="polite">
-          {t('playground.moves', { count: moves })}
-        </span>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={restart}
-          aria-label={t('playground.reset')}
-          title={t('playground.reset')}
-        >
-          <RestartIcon />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? t('settings.themeToLight') : t('settings.themeToDark')}
-          title={theme === 'dark' ? t('settings.themeToLight') : t('settings.themeToDark')}
-        >
-          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-        </button>
-      </header>
-
-      <main className="map-area">
-        <div className="map-head">
-          <h1 className="map-title">{t('playground.title')}</h1>
-          <p className="map-subtitle">{t('playground.subtitle')}</p>
-        </div>
-        <CommitGraph repo={repo.git} />
-        <ul className="legend">
-          <li>
-            <span className="legend-station" />
-            {t('graph.legendStation')}
-          </li>
-          <li>
-            <span className="legend-interchange" />
-            {t('graph.legendInterchange')}
-          </li>
-          <li>
-            <span className="legend-ghost" />
-            {t('graph.legendGhost')}
-          </li>
-        </ul>
-      </main>
-
-      <aside className="side">
-        <section className="task">
-          <h2 className="task-title">{t('playground.taskTitle')}</h2>
-          <p className="task-body">{t('playground.taskBody')}</p>
-        </section>
-        {editing ? <FileEditor key={editing} path={editing} /> : <Terminal />}
-        <FilePanel />
-      </aside>
-    </div>
+    <GameScreen
+      bar={
+        <>
+          <span className="badge">{t('playground.badge')}</span>
+          <span className="topbar-title">{t('playground.title')}</span>
+        </>
+      }
+      actions={
+        <>
+          <span className="moves" aria-live="polite">
+            {t('playground.moves', { count: moves })}
+          </span>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={restart}
+            aria-label={t('playground.reset')}
+            title={t('playground.reset')}
+          >
+            <RestartIcon />
+          </button>
+        </>
+      }
+      mapTitle={t('playground.title')}
+      mapSubtitle={t('playground.subtitle')}
+      side={
+        <>
+          <section className="task">
+            <h2 className="task-title">{t('playground.taskTitle')}</h2>
+            <p className="task-body">{t('playground.taskBody')}</p>
+          </section>
+          {editing ? <FileEditor key={editing} path={editing} /> : <Terminal />}
+          <FilePanel />
+        </>
+      }
+    />
   )
 }
