@@ -1,0 +1,175 @@
+/* Design tokens: a city transit map. Lines own saturated colours, stations are
+   white discs with a dark ring, the terminal is a dark departure board. */
+
+:root {
+  color-scheme: light;
+  --font-sans: 'Overpass Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Overpass Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
+
+  --ground: #ffffff;
+  --surface: #f2f3f5;
+  --surface-strong: #e4e6ea;
+  --ink: #1f1d1e;
+  --ink-soft: #55585f;
+  --rule: #d4d7dc;
+  --bar: #1f1d1e;
+  --bar-ink: #ffffff;
+  --bar-ink-soft: #b9bcc3;
+
+  /* Stations */
+  --station-fill: #ffffff;
+  --station-ring: #1f1d1e;
+  --ghost: #9a9ea6;
+
+  /* Departure board (terminal) */
+  --board: #1b1b1d;
+  --board-ink: #f2f2ee;
+  --board-soft: #a9abb1;
+  --board-prompt: #ffcc00;
+  --board-error: #ff8a7a;
+  --board-rule: #34353a;
+
+  /* Lines: one per lane, each with a text colour that passes 4.5:1 on it */
+  --line-0: #0067b1;
+  --line-0-on: #ffffff;
+  --line-1: #d9070f;
+  --line-1-on: #ffffff;
+  --line-2: #00803a;
+  --line-2-on: #ffffff;
+  --line-3: #f39200;
+  --line-3-on: #1f1d1e;
+  --line-4: #82358f;
+  --line-4-on: #ffffff;
+  --line-5: #7a4f2a;
+  --line-5-on: #ffffff;
+
+  --here: #d9070f;
+  --here-on: #ffffff;
+  --focus: #0067b1;
+
+  --radius: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --ground: #10151c;
+    --surface: #171d26;
+    --surface-strong: #222a35;
+    --ink: #eceef1;
+    --ink-soft: #a6adb8;
+    --rule: #2c3542;
+    --bar: #0a0e13;
+    --bar-ink: #eceef1;
+    --bar-ink-soft: #9aa1ac;
+    --station-fill: #10151c;
+    --station-ring: #eceef1;
+    --ghost: #5d6673;
+    --board: #0a0e13;
+    --board-rule: #222a35;
+    --line-0: #3d9be9;
+    --line-0-on: #0a0e13;
+    --line-1: #ff5a52;
+    --line-1-on: #0a0e13;
+    --line-2: #2fc46f;
+    --line-2-on: #0a0e13;
+    --line-3: #ffa630;
+    --line-3-on: #0a0e13;
+    --line-4: #c27ae0;
+    --line-4-on: #0a0e13;
+    --line-5: #c99566;
+    --line-5-on: #0a0e13;
+    --here: #ff5a52;
+    --here-on: #0a0e13;
+    --focus: #3d9be9;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #10151c;
+  --surface: #171d26;
+  --surface-strong: #222a35;
+  --ink: #eceef1;
+  --ink-soft: #a6adb8;
+  --rule: #2c3542;
+  --bar: #0a0e13;
+  --bar-ink: #eceef1;
+  --bar-ink-soft: #9aa1ac;
+  --station-fill: #10151c;
+  --station-ring: #eceef1;
+  --ghost: #5d6673;
+  --board: #0a0e13;
+  --board-rule: #222a35;
+  --line-0: #3d9be9;
+  --line-0-on: #0a0e13;
+  --line-1: #ff5a52;
+  --line-1-on: #0a0e13;
+  --line-2: #2fc46f;
+  --line-2-on: #0a0e13;
+  --line-3: #ffa630;
+  --line-3-on: #0a0e13;
+  --line-4: #c27ae0;
+  --line-4-on: #0a0e13;
+  --line-5: #c99566;
+  --line-5-on: #0a0e13;
+  --here: #ff5a52;
+  --here-on: #0a0e13;
+  --focus: #3d9be9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--line-3);
+  color: var(--line-3-on);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
