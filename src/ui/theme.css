@@ -164,6 +164,19 @@ body {
   outline-offset: 2px;
 }
 
+/* Code must show the characters as typed: `--no-ff` is not `--no-ﬀ`. */
+code,
+pre,
+textarea,
+.terminal,
+.file-name,
+.station-hash {
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'liga' 0,
+    'calt' 0;
+}
+
 button {
   font: inherit;
   color: inherit;

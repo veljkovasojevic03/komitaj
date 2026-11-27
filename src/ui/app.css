@@ -82,7 +82,7 @@
   cursor: pointer;
 }
 
-.segmented-item[aria-checked='true'] {
+.segmented-item[aria-pressed='true'] {
   background: var(--bar-ink);
   color: var(--bar);
 }
@@ -100,7 +100,7 @@
 }
 
 .icon-btn:hover,
-.segmented-item:hover:not([aria-checked='true']) {
+.segmented-item:hover:not([aria-pressed='true']) {
   background: rgb(255 255 255 / 0.1);
 }
 
@@ -133,7 +133,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* safe: when the map is taller than the area, keep its top reachable. */
+  justify-content: safe center;
   overflow: auto;
   margin: var(--space-5) calc(-1 * var(--space-6));
   padding: 0 var(--space-6);
@@ -384,7 +385,7 @@
 }
 
 .terminal-input input::placeholder {
-  color: #7d8088;
+  color: #8e9199;
 }
 
 .terminal-input input:focus {
@@ -565,4 +566,59 @@
 
 .btn-primary:hover {
   border-color: var(--ink);
+}
+
+/* Narrow screens (portrait tablets): the map sits above the terminal. */
+@media (max-width: 900px) {
+  .app,
+  .app[data-layout='graph-right'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 64px minmax(320px, 45vh) minmax(0, 1fr);
+    grid-template-areas:
+      'top'
+      'map'
+      'side';
+  }
+
+  .side,
+  .app[data-layout='graph-right'] .side {
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .map-area {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .graph-scroll {
+    margin: var(--space-3) calc(-1 * var(--space-5));
+    padding: 0 var(--space-5);
+  }
+
+  .map-title {
+    font-size: var(--text-xl);
+  }
+
+  .legend {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  /* Both columns are stacked, so the side switch has nothing to do. */
+  .segmented {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    gap: var(--space-2);
+    padding: 0 var(--space-4);
+  }
+
+  .topbar-title,
+  .moves {
+    display: none;
+  }
 }
