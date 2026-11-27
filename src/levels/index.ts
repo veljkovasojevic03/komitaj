@@ -1,3 +1,21 @@
-// Level registry. Each level is one data file in this folder (added in Phase 4).
+// Level registry, in the recommended order. Each level is one data file here.
 
-export const levels: readonly unknown[] = []
+import { init } from './01-init'
+import { add } from './02-add'
+import { commit } from './03-commit'
+import { branch } from './04-branch'
+import { mergeFf } from './05-merge-ff'
+import { merge } from './06-merge'
+import type { Level, LevelId } from './types'
+
+export const levels: readonly Level[] = [init, add, commit, branch, mergeFf, merge]
+
+export function levelById(id: string): Level | undefined {
+  return levels.find((l) => l.id === id)
+}
+
+export function levelNumber(id: LevelId): number {
+  return levels.findIndex((l) => l.id === id) + 1
+}
+
+export type { GoalSpec, Level, LevelId } from './types'
