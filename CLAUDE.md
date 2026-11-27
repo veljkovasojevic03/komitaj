@@ -8,7 +8,7 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 1 (engine core): done, awaiting user confirmation. Next: Phase 2 (engine advanced).**
+**Phase 2 (engine advanced): done, awaiting user confirmation. Next: Phase 3 (design system, app shell, graph).**
 Work one phase at a time; wait for user confirmation before starting the next.
 
 ## Stack
@@ -49,6 +49,9 @@ Unit tests sit next to the code as `*.test.ts`.
 - Engine purity: `run(state, input)` returns new state + output lines + semantic events + exit code +
   explanation code (UI maps codes to Serbian text; the engine has no i18n). Input state is never mutated.
 - Every new engine command or edge case gets a git-compare scenario; differences go in `docs/engine-vs-git.md`.
+- Engine commands: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset,
+  rebase (no conflicts), rm; shell: touch, echo, cat, ls, rm, pwd, help, clear.
+- Edit source files with the Edit tool, not shell one-liners (backticks in bash once ran a real git command).
 - All user-visible text goes through `t('key')`; never hard-code UI strings in components.
 - Levels are data files (id, i18n keys, initial state, goal spec, `optimalMoves`, solution commands).
 - Every level needs an automated solve test (unit + Playwright).
