@@ -18,7 +18,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "git-compare": "vitest run --config vitest.git-compare.config.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

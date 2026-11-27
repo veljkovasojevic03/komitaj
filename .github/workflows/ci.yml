@@ -28,6 +28,8 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      - run: git --version
+      - run: npm run git-compare
       - run: npx playwright install --with-deps chromium
       # Builds the site and runs the e2e tests against it (see playwright.config.ts).
       - run: npm run e2e
