@@ -27,12 +27,21 @@ const GIT_CONFIG = `[init]
 interface Snapshot {
   head: string
   branches: Record<string, string>
+  /** "path" for stage 0, "path:1".."path:3" for conflict stages. */
   index: Record<string, string>
   worktree: Record<string, string>
+  origHead: string | null
+  mergeHead: string | null
 }
 
+/** Normalize line endings and keep what a terminal shows after `\r` progress updates. */
 function lines(text: string): string {
-  return text.replace(/\r\n/g, '\n').replace(/\n$/, '')
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(/\n$/, '')
+    .split('\n')
+    .map((line) => line.slice(line.lastIndexOf('\r') + 1))
+    .join('\n')
 }
 
 export class GitSandbox {
@@ -55,6 +64,8 @@ export class GitSandbox {
       GIT_CEILING_DIRECTORIES: this.root,
       GIT_TERMINAL_PROMPT: '0',
       GIT_PAGER: 'cat',
+      // Accept prepared messages (merge commits, reverts) as if saved in an editor.
+      GIT_EDITOR: 'true',
       HOME: this.root,
       LANG: 'C',
       LC_ALL: 'C',
@@ -107,9 +118,21 @@ export class GitSandbox {
     const index: Record<string, string> = {}
     for (const line of this.git(['ls-files', '-s']).stdout.split('\n').filter(Boolean)) {
       const [meta, name] = line.split('\t')
-      index[name] = meta.split(' ')[1]
+      const [, hash, stage] = meta.split(' ')
+      index[stage === '0' ? name : `${name}:${stage}`] = hash
     }
-    return { head, branches, index, worktree }
+    const ref = (name: string) => {
+      const r = this.git(['rev-parse', '-q', '--verify', name])
+      return r.status === 0 ? r.stdout : null
+    }
+    return {
+      head,
+      branches,
+      index,
+      worktree,
+      origHead: ref('ORIG_HEAD'),
+      mergeHead: ref('MERGE_HEAD'),
+    }
   }
 
   dispose() {
@@ -120,12 +143,20 @@ export class GitSandbox {
 function engineSnapshot(state: RepoState): Snapshot | { worktree: Record<string, string> } {
   const worktree = { ...state.worktree }
   if (!state.git) return { worktree }
-  const { head, branches, index } = state.git
+  const { head, branches, index, unmerged, origHead, merge } = state.git
+  const stages: Record<string, string> = { ...index }
+  for (const [path, entry] of Object.entries(unmerged)) {
+    if (entry.base) stages[`${path}:1`] = entry.base
+    if (entry.ours) stages[`${path}:2`] = entry.ours
+    if (entry.theirs) stages[`${path}:3`] = entry.theirs
+  }
   return {
     head: head.kind === 'branch' ? `branch:${head.name}` : `detached:${head.hash}`,
     branches: { ...branches },
-    index: { ...index },
+    index: stages,
     worktree,
+    origHead,
+    mergeHead: merge?.head ?? null,
   }
 }
 
