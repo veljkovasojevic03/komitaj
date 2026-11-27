@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('typing commands updates the terminal and the commit map', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./#/dev')
   await expect(page).toHaveTitle('Komitaj')
 
   const input = page.getByLabel('Komanda')
@@ -21,7 +21,7 @@ test('typing commands updates the terminal and the commit map', async ({ page })
 })
 
 test('the layout choice is remembered after a reload', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./#/dev')
   const app = page.locator('.app')
   await expect(app).toHaveAttribute('data-layout', 'graph-left')
   await page.getByRole('button', { name: 'Graf desno' }).click()
@@ -30,7 +30,7 @@ test('the layout choice is remembered after a reload', async ({ page }) => {
 })
 
 test('history recall with the arrow keys', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./#/dev')
   const input = page.getByLabel('Komanda')
   await input.fill('git status')
   await input.press('Enter')
