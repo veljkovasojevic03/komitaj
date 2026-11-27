@@ -27,3 +27,6 @@ dist-ssr
 playwright-report
 test-results
 blob-report
+
+# Local-only project brief
+PROJECT_PROMPT.md

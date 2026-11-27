@@ -3,7 +3,7 @@
 Komitaj is a free, browser-only game that teaches Git (later GitHub) from zero, in Serbian. The player types
 real git commands into a simulated terminal; a commit graph animates live. Levels have story, intro, task,
 3-step hints, stars; plus a sandbox. No backend: static SPA on GitHub Pages, progress in `localStorage`.
-Full brief: `PROJECT_PROMPT.md`. Talk to the user in Serbian (Latin); code/comments/commits/docs in English.
+Full brief: `PROJECT_PROMPT.md` (local only, git-ignored). Talk to the user in Serbian (Latin); code/comments/commits/docs in English.
 The user is learning Git: verify git behavior with tests or real git, never from memory alone.
 
 ## Current phase
