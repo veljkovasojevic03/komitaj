@@ -1,0 +1,115 @@
+// Git object encoding. Ids are computed exactly like real git (SHA-1 over
+// "<type> <size>\0<body>"), so the comparison harness can match hashes 1:1.
+
+import { sha1 } from './sha1'
+import type { CommitObject, GitRepo, Hash, Identity } from './types'
+
+const encoder = new TextEncoder()
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let offset = 0
+  for (const p of parts) {
+    out.set(p, offset)
+    offset += p.length
+  }
+  return out
+}
+
+function hashObject(type: string, body: Uint8Array): Hash {
+  return sha1(concat([encoder.encode(`${type} ${body.length}\0`), body]))
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2)
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+  return out
+}
+
+/** Git sorts tree entries by raw bytes of the name. */
+export function compareNames(a: string, b: string): number {
+  const ab = encoder.encode(a)
+  const bb = encoder.encode(b)
+  for (let i = 0; i < Math.min(ab.length, bb.length); i++) {
+    if (ab[i] !== bb[i]) return ab[i] - bb[i]
+  }
+  return ab.length - bb.length
+}
+
+export function sortedNames(names: Iterable<string>): string[] {
+  return [...names].sort(compareNames)
+}
+
+export function writeBlob(repo: GitRepo, content: string): Hash {
+  const hash = hashObject('blob', encoder.encode(content))
+  repo.objects[hash] ??= { type: 'blob', content }
+  return hash
+}
+
+export function writeTree(repo: GitRepo, entries: Record<string, Hash>): Hash {
+  const body = concat(
+    sortedNames(Object.keys(entries)).flatMap((name) => [
+      encoder.encode(`100644 ${name}\0`),
+      hexToBytes(entries[name]),
+    ]),
+  )
+  const hash = hashObject('tree', body)
+  repo.objects[hash] ??= { type: 'tree', entries: { ...entries } }
+  return hash
+}
+
+export function formatTimezone(offsetMinutes: number): string {
+  const sign = offsetMinutes < 0 ? '-' : '+'
+  const abs = Math.abs(offsetMinutes)
+  return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}${String(abs % 60).padStart(2, '0')}`
+}
+
+export function writeCommit(
+  repo: GitRepo,
+  commit: Omit<CommitObject, 'type'>,
+  who: Identity,
+): Hash {
+  const signature = `${who.name} <${who.email}> ${commit.timestamp} ${formatTimezone(who.tzOffset)}`
+  const text =
+    `tree ${commit.tree}\n` +
+    commit.parents.map((p) => `parent ${p}\n`).join('') +
+    `author ${signature}\ncommitter ${signature}\n\n${commit.message}`
+  const hash = hashObject('commit', encoder.encode(text))
+  repo.objects[hash] ??= { type: 'commit', ...commit, parents: [...commit.parents] }
+  return hash
+}
+
+export function getCommit(repo: GitRepo, hash: Hash): CommitObject {
+  const obj = repo.objects[hash]
+  if (obj?.type !== 'commit') throw new Error(`not a commit: ${hash}`)
+  return obj
+}
+
+export function getTreeEntries(repo: GitRepo, hash: Hash): Record<string, Hash> {
+  const obj = repo.objects[hash]
+  if (obj?.type !== 'tree') throw new Error(`not a tree: ${hash}`)
+  return obj.entries
+}
+
+export function getBlob(repo: GitRepo, hash: Hash): string {
+  const obj = repo.objects[hash]
+  if (obj?.type !== 'blob') throw new Error(`not a blob: ${hash}`)
+  return obj.content
+}
+
+const blobHashCache = new Map<string, Hash>()
+
+/** Blob id of `content` without storing it (used to compare worktree files). */
+export function blobHash(content: string): Hash {
+  let hash = blobHashCache.get(content)
+  if (!hash) {
+    hash = hashObject('blob', encoder.encode(content))
+    if (blobHashCache.size > 5000) blobHashCache.clear()
+    blobHashCache.set(content, hash)
+  }
+  return hash
+}
+
+export function shortHash(hash: Hash): string {
+  return hash.slice(0, 7)
+}
