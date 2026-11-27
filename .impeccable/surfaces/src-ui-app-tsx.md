@@ -29,4 +29,4 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Unresolved
 
-Graph left vs right is decided by the user on the real components in Phase 3.
+None. Layout: the player chooses graph left or right (default left, remembered per browser).

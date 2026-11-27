@@ -16,7 +16,6 @@ Work one phase at a time; wait for user confirmation before starting the next.
 Vite 8 + React 19 + TypeScript 6.0 (not 7: typescript-eslint supports `<6.1`), Motion (Phase 3),
 custom SVG graph, custom terminal component, Vitest 5, Playwright (Chromium), ESLint 10 (flat config) +
 Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`), no library.
-State store: decided in Phase 3.
 
 ## Structure
 
@@ -66,7 +65,10 @@ Unit tests sit next to the code as `*.test.ts`.
 - Terminal output mimics real git (English) with a Serbian explanation; UI Serbian Latin.
 - Graph horizontal, left → right, colored lanes. Dark/light themes (system + toggle). Animations ≲0.5 s,
   respect `prefers-reduced-motion`. Sound off by default. Desktop first.
-- Graph left vs right: decided with the user on a mockup in Phase 3.
+- Visual world: city transit map (see PRODUCT.md, .impeccable/surfaces/). Fonts Overpass + Overpass Mono
+  (self-hosted via @fontsource). State: Zustand store in src/ui/store.ts.
+- Layout: the player chooses graph left or right (default left, remembered in localStorage); the
+  switch moves into the settings panel in Phase 6.
 - Hosting: GitHub Pages via `.github/workflows/ci.yml` (lint, format, typecheck, unit, git-compare, e2e, then deploy on
   `main`). Vite `base: '/komitaj/'`. Repo: github.com/veljkovasojevic03/komitaj (public, MIT).
 - Out of MVP: fake GitHub (Phase 8), English (Phase 9), rebase conflicts, stash, cherry-pick, tags.

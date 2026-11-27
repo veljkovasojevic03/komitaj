@@ -53,6 +53,17 @@ export function promptFor(repo: RepoState): string {
 
 let nextId = 1
 
+const LAYOUT_KEY = 'komitaj.layout'
+
+/** The player's layout choice, remembered per browser; graph-left by default. */
+function storedLayout(): Layout {
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === 'graph-right' ? 'graph-right' : 'graph-left'
+  } catch {
+    return 'graph-left'
+  }
+}
+
 export const useGame = create<GameState>((set, get) => ({
   repo: createRepo(),
   entries: [],
@@ -61,7 +72,7 @@ export const useGame = create<GameState>((set, get) => ({
   eventSeq: 0,
   moves: 0,
   editing: null,
-  layout: 'graph-left',
+  layout: storedLayout(),
 
   execute: (input) => {
     const { repo, entries, history, eventSeq, moves } = get()
@@ -105,5 +116,12 @@ export const useGame = create<GameState>((set, get) => ({
       editing: null,
     }),
 
-  setLayout: (layout) => set({ layout }),
+  setLayout: (layout) => {
+    try {
+      localStorage.setItem(LAYOUT_KEY, layout)
+    } catch {
+      // Storage may be blocked; the choice still applies for this visit.
+    }
+    set({ layout })
+  },
 }))

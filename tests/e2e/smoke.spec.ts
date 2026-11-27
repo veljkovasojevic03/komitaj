@@ -20,6 +20,15 @@ test('typing commands updates the terminal and the commit map', async ({ page })
   await expect(map).toContainText('main')
 })
 
+test('the layout choice is remembered after a reload', async ({ page }) => {
+  await page.goto('./')
+  const app = page.locator('.app')
+  await expect(app).toHaveAttribute('data-layout', 'graph-left')
+  await page.getByRole('radio', { name: 'Graf desno' }).click()
+  await page.reload()
+  await expect(app).toHaveAttribute('data-layout', 'graph-right')
+})
+
 test('history recall with the arrow keys', async ({ page }) => {
   await page.goto('./')
   const input = page.getByLabel('Komanda')
