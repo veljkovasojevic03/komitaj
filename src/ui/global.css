@@ -1,0 +1,89 @@
+/* Phase 0 placeholder styles. Real design tokens come in Phase 3. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f4ef;
+  --text: #1d1b17;
+  --muted: #6a655b;
+  --lane-main: #2f6fdb;
+  --lane-feature: #d9822b;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14130f;
+    --text: #ece8df;
+    --muted: #a29c90;
+    --lane-main: #6b9cf0;
+    --lane-feature: #efa45a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.placeholder {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 18vh 16px 4rem;
+}
+
+.placeholder-graph {
+  width: 220px;
+  margin-bottom: 1.5rem;
+}
+
+.lane {
+  fill: none;
+  stroke-width: 3;
+}
+.lane-main {
+  stroke: var(--lane-main);
+}
+.lane-feature {
+  stroke: var(--lane-feature);
+}
+.node {
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+.node-main {
+  fill: var(--lane-main);
+}
+.node-feature {
+  fill: var(--lane-feature);
+}
+
+h1 {
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.tagline {
+  font-size: 1.25rem;
+  margin: 0.25rem 0 2rem;
+}
+
+.status {
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+.body {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0;
+}
