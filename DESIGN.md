@@ -232,7 +232,9 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 
 ### Final project
 
-- **Terminus:** the project is the last stop of the level list, drawn as an interchange (a tall pill) with "Rešeno etapa: n od 10" until it is done, then its stars.
+- **Terminus:** below the level line, an uppercase eyebrow "Završna stanica" over a Platform Grey card: the terminus mark (all six line colours running into one large interchange), the title, a lead line, the stage strip, "Rešeno etapa: n od 10", and a large primary button ("Kreni na završnu stanicu", "Nastavi od etape n", or with the stars "Igraj ponovo"). Colour is still meaning: the six lines are the lessons that meet here.
+- **Stage strip:** ten small stations on a dark line, filled when solved, the red "Vi ste ovde" ring on the current (or next) stage; it sits on the terminus card and under the map title of the project screen.
+- **Badge:** in the project the top-bar badge is light (Ground, Ink text) with a stripe of the six line colours along its bottom, instead of the levels' red.
 - **Intro:** the level intro's panel with the story, how the project works, the primary "Kreni od etape n" above the stage list. Stages are small stations: filled when solved, the red ring on the next one, dashed grey for the ones still waiting (disabled). Any solved stage can be opened again.
 - **Play:** the level's task card with an eyebrow "Etapa n od 10: title" and a soft "Zašto sada:" line under the task; the restart button says "Kreni etapu ispočetka".
 - **Stage done:** a short panel ("Etapa rešena!", moves, the "why"), "Sledeća etapa" focused. The last stage shows the project's done panel with its stars.

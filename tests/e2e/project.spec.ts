@@ -5,7 +5,7 @@ import { playSteps } from './steps'
 test('the project is played stage by stage, with stars for the whole day', async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto('./#/nivoi')
-  await page.getByRole('link', { name: /Radni dan u pekari/ }).click()
+  await page.getByRole('link', { name: 'Kreni na završnu stanicu' }).click()
   await expect(page.getByRole('heading', { name: 'Radni dan u pekari', level: 2 })).toBeVisible()
   await page.getByRole('button', { name: 'Kreni od etape 1' }).click()
 
@@ -23,7 +23,7 @@ test('the project is played stage by stage, with stars for the whole day', async
   await expect(page.getByRole('img', { name: 'Zvezdice: 3 od 3' })).toBeVisible()
 
   await page.goto('./#/nivoi')
-  const card = page.getByRole('listitem').filter({ hasText: 'Radni dan u pekari' })
+  const card = page.getByRole('region', { name: 'Završna stanica' })
   await expect(card.getByRole('img', { name: 'Zvezdice: 3 od 3' })).toBeVisible()
 })
 

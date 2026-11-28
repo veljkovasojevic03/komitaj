@@ -10,6 +10,7 @@ import { allResults, nextStage, useProjectProgress } from '../projectProgress'
 import { Rich } from '../rich'
 import { href } from '../route'
 import { Stars } from '../Stars'
+import { StageStrip } from './Terminus'
 import { useGame, type LevelSession } from '../store'
 
 const COUNT = STAGES.length
@@ -161,7 +162,8 @@ export function ProjectScreen() {
   const beginLevel = useGame((s) => s.beginLevel)
   const restart = useGame((s) => s.restart)
   const moves = useGame((s) => s.moves)
-  const done = useProjectProgress((s) => allResults(s.progress) !== null)
+  const progress = useProjectProgress((s) => s.progress)
+  const done = allResults(progress) !== null
   const [index, setIndex] = useState(() => nextStage(useProjectProgress.getState().progress))
   // Going on from a finished stage starts the next one at once, without the intro.
   const [play, setPlay] = useState(false)
@@ -198,7 +200,7 @@ export function ProjectScreen() {
             <BackIcon />
             <span className="topbar-link-text">{t('level.back')}</span>
           </a>
-          <span className="badge">{t('project.badge')}</span>
+          <span className="badge badge-project">{t('project.badge')}</span>
           <span className="topbar-title">
             {t('project.stageShort', { n: index + 1 })}: {stageText(stage, 'title')}
           </span>
@@ -224,6 +226,7 @@ export function ProjectScreen() {
       }
       mapTitle={t('project.title')}
       mapSubtitle={t('project.stage', { n: index + 1, count: COUNT })}
+      mapHead={<StageStrip progress={progress} current={index} />}
       mapExtra={phase !== 'done' && <GoalCard goal={level.goal} target={target} />}
       side={
         phase === 'intro' ? (

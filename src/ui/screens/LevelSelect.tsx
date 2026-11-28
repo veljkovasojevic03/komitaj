@@ -3,7 +3,8 @@ import { levels } from '../../levels'
 import { levelText } from '../levelText'
 import { useProgress } from '../progress'
 import { STAGES, projectStars } from '../../levels/project'
-import { allResults, useProjectProgress } from '../projectProgress'
+import { StageStrip, TerminusMark } from '../project/Terminus'
+import { allResults, nextStage, useProjectProgress } from '../projectProgress'
 import { ResetProgress } from '../ResetProgress'
 import { href } from '../route'
 import { Stars } from '../Stars'
@@ -47,24 +48,33 @@ export function LevelSelect() {
               </li>
             )
           })}
-          <li className={`stop stop-project ${projectDone ? 'stop-solved' : ''}`}>
-            <a className="stop-link" href={href({ name: 'project' })}>
-              <span className="stop-disc" aria-hidden="true" />
-              <span className="stop-text">
-                <span className="stop-number">{t('project.badge')}</span>
-                <span className="stop-title">{t('project.title')}</span>
-                <span className="stop-summary">{t('project.card', { count: STAGES.length })}</span>
-              </span>
-              {projectDone ? (
-                <Stars count={projectStars(projectDone)} />
-              ) : (
-                <span className="stop-unsolved">
-                  {t('select.stagesDone', { done: stagesDone, count: STAGES.length })}
-                </span>
-              )}
-            </a>
-          </li>
         </ol>
+        <section className="terminus" aria-labelledby="terminus-title">
+          <h2 id="terminus-title" className="terminus-eyebrow">
+            {t('project.terminus')}
+          </h2>
+          <div className="terminus-card">
+            <TerminusMark />
+            <div className="terminus-text">
+              <p className="terminus-title">{t('project.title')}</p>
+              <p className="terminus-lead">{t('project.card', { count: STAGES.length })}</p>
+              <StageStrip progress={project} />
+              <p className="terminus-status">
+                {t('select.stagesDone', { done: stagesDone, count: STAGES.length })}
+              </p>
+            </div>
+            <div className="terminus-action">
+              {projectDone && <Stars count={projectStars(projectDone)} />}
+              <a className="btn btn-primary btn-lg" href={href({ name: 'project' })}>
+                {projectDone
+                  ? t('project.cta.again')
+                  : stagesDone
+                    ? t('project.cta.continue', { n: nextStage(project) + 1 })
+                    : t('project.cta.start')}
+              </a>
+            </div>
+          </div>
+        </section>
         <div className="select-actions">
           <a className="btn" href={href({ name: 'sandbox' })}>
             {t('sandbox.open')}

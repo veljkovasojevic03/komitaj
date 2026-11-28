@@ -30,6 +30,8 @@ interface GameScreenProps {
   actions?: ReactNode
   mapTitle: string
   mapSubtitle: string
+  /** Under the map title, e.g. the project's line of stages. */
+  mapHead?: ReactNode
   /** Drawn over the map field, e.g. the target map card. */
   mapExtra?: ReactNode
   side: ReactNode
@@ -41,6 +43,7 @@ export function GameScreen({
   actions,
   mapTitle,
   mapSubtitle,
+  mapHead,
   mapExtra,
   side,
 }: GameScreenProps) {
@@ -59,6 +62,7 @@ export function GameScreen({
         <div className="map-head">
           <h1 className="map-title">{mapTitle}</h1>
           <p className="map-subtitle">{mapSubtitle}</p>
+          {mapHead}
         </div>
         <MergeBanner />
         <CommitGraph

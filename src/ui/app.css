@@ -69,6 +69,24 @@
   padding: 2px 8px;
 }
 
+/* The project's badge: light, with a stripe of every line colour (all lines meet there). */
+.badge-project {
+  padding-bottom: 0;
+  background: var(--ground);
+  color: var(--ink);
+  border-bottom: 4px solid;
+  border-image: linear-gradient(
+      90deg,
+      var(--line-0) 0 16.6%,
+      var(--line-1) 16.6% 33.3%,
+      var(--line-2) 33.3% 50%,
+      var(--line-3) 50% 66.6%,
+      var(--line-4) 66.6% 83.3%,
+      var(--line-5) 83.3%
+    )
+    1;
+}
+
 .topbar-title {
   min-width: 0;
   overflow: hidden;

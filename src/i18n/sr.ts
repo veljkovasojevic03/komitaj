@@ -402,7 +402,14 @@ export const sr = {
     badge: 'Projekat',
     title: 'Radni dan u pekari',
     summary: 'sve komande zajedno',
-    card: 'Završni projekat: sve iz nivoa u jednom radnom danu, u {count} etapa.',
+    card: 'Sve linije vode ovde: ono što je naučeno u nivoima, zajedno u jednom radnom danu u timu, u {count} etapa.',
+    terminus: 'Završna stanica',
+    stripLabel: 'Rešeno etapa: {done} od {count}',
+    cta: {
+      start: 'Kreni na završnu stanicu',
+      continue: 'Nastavi od etape {n}',
+      again: 'Igraj ponovo',
+    },
     story:
       'Pekara uvodi novu ponudu: torte po porudžbini. Posao ide kao u pravom timu: preuzimaš projekat sa Depoa, radiš na svojoj grani, šalješ pull request i kolega ga pregleda. Usput stiže konflikt, a na kraju i greška koju treba poništiti.',
     how: 'Projekat ima {count} etapa. Svaka ima svoj zadatak, tri saveta i red „Zašto sada“. Napredak se čuva posle svake etape, a „Počni ponovo“ vraća samo etapu u kojoj si. Svaka etapa kreće od urednog stanja projekta, pa poruke commit-ova iz ranijih etapa mogu da budu malo drugačije od otkucanih. Zvezdice se dobijaju za ceo projekat.',
