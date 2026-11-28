@@ -152,7 +152,7 @@ code {
 .stars {
   display: inline-flex;
   gap: 2px;
-  color: var(--line-3);
+  color: var(--warm);
 }
 
 .done .stars {

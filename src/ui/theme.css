@@ -19,7 +19,9 @@
   /* Stations */
   --station-fill: #ffffff;
   --station-ring: #1f1d1e;
-  --ghost: #9a9ea6;
+  --ghost: #80848c;
+  /* Orange for small marks (stars, the modified-file dot): passes 3:1 on white. */
+  --warm: #b86800;
 
   /* Departure board (terminal) */
   --board: #1b1b1d;
@@ -91,6 +93,7 @@
     --line-2-on: #0a0e13;
     --line-3: #ffa630;
     --line-3-on: #0a0e13;
+    --warm: #ffa630;
     --line-4: #c27ae0;
     --line-4-on: #0a0e13;
     --line-5: #c99566;
@@ -125,6 +128,7 @@
   --line-2-on: #0a0e13;
   --line-3: #ffa630;
   --line-3-on: #0a0e13;
+  --warm: #ffa630;
   --line-4: #c27ae0;
   --line-4-on: #0a0e13;
   --line-5: #c99566;

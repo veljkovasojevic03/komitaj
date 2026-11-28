@@ -247,10 +247,12 @@ export function CommitGraph({ repo, label = t('graph.label'), fit = false }: Com
     // to its right; older history stays visible as long as it fits.
     const margin = 160
     const left = el.scrollLeft
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const behavior = reduce ? 'auto' : 'smooth'
     if (headX + margin > left + el.clientWidth) {
-      el.scrollTo({ left: headX + margin - el.clientWidth, behavior: 'smooth' })
+      el.scrollTo({ left: headX + margin - el.clientWidth, behavior })
     } else if (headX - margin < left) {
-      el.scrollTo({ left: Math.max(0, headX - margin), behavior: 'smooth' })
+      el.scrollTo({ left: Math.max(0, headX - margin), behavior })
     }
   }, [headX, fit])
 

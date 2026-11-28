@@ -486,8 +486,8 @@
 }
 
 .file-modified .file-dot {
-  background: var(--line-3);
-  border-color: var(--line-3);
+  background: var(--warm);
+  border-color: var(--warm);
 }
 
 .file-staged .file-dot {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { t } from '../../i18n'
 import { levelById, levelNumber, levels, type Level } from '../../levels'
 import { isResolved, optimalMoves } from '../../levels/goal'
@@ -111,6 +111,14 @@ function Done({ session }: { session: LevelSession }) {
   const { level, result } = session
   const index = levels.indexOf(level)
   const next = levels[index + 1]
+  const primary = useRef<HTMLAnchorElement>(null)
+
+  // Keyboard players land on the next step. (React's autoFocus skips links.)
+  // preventScroll keeps the stars and summary at the top in view.
+  useEffect(() => {
+    primary.current?.focus({ preventScroll: true })
+  }, [])
+
   return (
     <section className="panel done" aria-labelledby="done-title">
       <p className="eyebrow">{t('level.number', { n: index + 1 })}</p>
@@ -138,19 +146,13 @@ function Done({ session }: { session: LevelSession }) {
       <pre className="real-code">{levelText(level.id, 'realCode')}</pre>
       {!next && <p className="panel-text">{t('level.lastLevel')}</p>}
       <div className="panel-actions">
-        {next ? (
-          <a
-            className="btn btn-primary btn-lg"
-            href={href({ name: 'level', id: next.id })}
-            autoFocus
-          >
-            {t('level.next')}
-          </a>
-        ) : (
-          <a className="btn btn-primary btn-lg" href={href({ name: 'levels' })}>
-            {t('level.back')}
-          </a>
-        )}
+        <a
+          ref={primary}
+          className="btn btn-primary btn-lg"
+          href={next ? href({ name: 'level', id: next.id }) : href({ name: 'levels' })}
+        >
+          {next ? t('level.next') : t('level.back')}
+        </a>
         <button type="button" className="btn btn-lg" onClick={restart}>
           {t('level.retry')}
         </button>
