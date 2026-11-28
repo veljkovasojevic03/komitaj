@@ -225,7 +225,10 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 - The game's stand-in for GitHub, named "Depo" (a train depot), with its own look and never GitHub's branding; every view says "Depo je naš GitHub u igri".
 - **Tab:** when a level has a server, the files panel becomes two tabs, "Fajlovi | Depo" (underlined Ink tab for the selected one, arrow keys switch). A push switches to the Depo tab, so the site update and the map change are seen together.
 - **Compact view:** the depot mark (an Ink shed with a track), the owner / name in mono, a 130px map of the server's history (no "Vi ste ovde": nobody stands on the server), the newest commit with its author, and a small "Proširi" button.
-- **Proširi:** a modal dialog (Esc or the backdrop closes it) with the clone address, a branch choice (the default one tagged "glavna"), a large map, the branch's files (click to read one) and its first-parent history.
+- **Proširi:** a modal dialog (Esc or the backdrop closes it) with the clone address and two tabs. "Kod": a branch choice (the default one tagged "glavna"), a large map, the branch's files (click to read one) and its first-parent history. "Pull request-ovi (n)": the list, a form for a new one (from branch, into branch, title), and one request with its commits, reviews and the merge box.
+- **Pull requests:** state chips in line colours: "otvoren" Line Green (a line still running), "spojen" Line Purple. Reviews are Platform Grey blocks with a left rule, Line Green for an approval and Line Red for requested changes. The merge box has the same left rule by status (green mergeable, red conflict or changes requested, orange waiting for a review, purple merged) and a sentence saying what to do; a Merge button that cannot act is disabled (grey, flat) rather than hidden.
+- **More repositories:** with a fork on the server a "Repozitorijum" picker appears in the panel and the dialog. "Fork" sits beside "Zatvori" only on a repository the player may not push to.
+- **Target card:** a level whose goal is only on the Depo shows the Depo's target map there, under "Na Depou, u owner/name:".
 
 ### Terminal (departure board)
 

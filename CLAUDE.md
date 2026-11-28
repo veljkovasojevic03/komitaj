@@ -8,8 +8,8 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) in progress: parts 1-2 done
-and pushed, part 3 done (committed locally, not pushed), parts 4-5 not started:**
+**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) in progress: parts 1-3 done
+and pushed, part 4 done (committed locally, not pushed), part 5 not started:**
 
 1. Done: engine remotes (clone, remote, fetch, push, pull, config pull.\*), `origin/*`, tracking,
    rejected push; `tests/git-compare/scenarios-remote.ts` against real bare repos. Colleague:
@@ -23,7 +23,13 @@ and pushed, part 3 done (committed locally, not pushed), parts 4-5 not started:*
    goal aspects `server`, `remoteBranches`, `upstreams`; `meanwhile` (colleague steps after the
    player's first `git <x>`, shown as a "U međuvremenu" terminal note); `alternatives` (other
    accepted solutions); remote commands in the reference.
-4. Pull requests, review, Merge button, PR conflict, fork (levels 19-21). 5. Final project level: one bakery "work day" in 8-10
+4. Done: `src/engine/depo.ts` (site actions, not git: pull requests, reviews, Merge button
+   with a merge commit, forks; `writers` and `requireReview` on server repos, a 403 push for
+   non-writers); levels 19-21 (pull-request, pr-conflict, fork). Level steps may be Depo actions
+   (`Step = string | DepoAction`; `meanwhile` triggers `depo:<type>`, entries run in order),
+   goal aspect `pulls`; Depo dialog tabs "Kod | Pull request-ovi", repo picker, Fork;
+   `tests/e2e/steps.ts` clicks Depo steps, the keyboard test does them with keys.
+5. Final project level: one bakery "work day" in 8-10
    stages (clone, feature branch, commits, push + PR, review fix, kolega changes main → conflict,
    merge PR, pull, revert a bug, clean up branches), commands repeat. Each stage: task, 3 hints,
    a "Zašto sada" line. Always open; progress saved per stage ("Počni ponovo" resets only the
