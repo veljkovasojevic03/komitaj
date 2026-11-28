@@ -8,9 +8,14 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) planned, not started:**
-1. Engine remotes: clone, remote, fetch, push (-u), pull, `origin/*`, rejected push; git-compare
-   against real bare repos. A scripted "kolega" pushes to the server inside levels.
+**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) in progress; part 1 done
+(committed locally, not pushed), parts 2-5 not started:**
+
+1. Done: engine remotes (clone, remote, fetch, push, pull, config pull.\*), `origin/*`, tracking,
+   rejected push; `tests/git-compare/scenarios-remote.ts` against real bare repos. Colleague:
+   `runAs` in the engine, `{ kolega: '...' }` setup steps and `setup.server` in levels. `git pull`
+   on divergent branches behaves like git 2.53 (fails without `--no-rebase`/`--rebase`/config).
+   Mid-level colleague actions (e.g. a push while the player works) are still to come with part 3.
 2. UI: `origin/*` markers on the map; the site "Depo" (own transit look, never GitHub's branding;
    the UI says plainly it stands in for GitHub, e.g. "Depo je naš GitHub u igri") as a tab
    "Fajlovi | Depo" next to the files panel, plus a "Proširi" full-view overlay (Esc closes); not
@@ -21,9 +26,9 @@ The user is learning Git: verify git behavior with tests or real git, never from
    merge PR, pull, revert a bug, clean up branches), commands repeat. Each stage: task, 3 hints,
    a "Zašto sada" line. Always open; progress saved per stage ("Počni ponovo" resets only the
    current stage); stars for the whole project. Needs multi-stage support in the level system.
-Open question to verify in real git before coding: `git pull` on divergent branches (newer git
-errors without pull.rebase config). Push after each part, with the user's yes each time.
-Work one phase at a time; wait for user confirmation before starting the next.
+
+Push after each part, with the user's yes each time. Work one phase at a time; wait for user
+confirmation before starting the next.
 
 ## Stack
 
@@ -69,7 +74,9 @@ Unit tests sit next to the code as `*.test.ts`.
   explanation code (UI maps codes to Serbian text; the engine has no i18n). Input state is never mutated.
 - Every new engine command or edge case gets a git-compare scenario; differences go in `docs/engine-vs-git.md`.
 - Engine commands: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset,
-  rebase (no conflicts), rm; shell: touch, echo, cat, ls, rm, pwd, help, clear.
+  rebase (no conflicts), rm, clone, remote, fetch, push, pull, config (pull.rebase, pull.ff only);
+  shell: touch, echo, cat, ls, rm, pwd, help, clear. The fake server is `RepoState.server`
+  (bare repos by URL, `https://depo.komitaj/...`), shared with the colleague via `runAs`.
 - Edit source files with the Edit tool, not shell one-liners (backticks in bash once ran a real git command).
 - Commit messages containing double quotes: write them to a file and use `git commit -F <file>`
   (PowerShell 5.1 splits quoted text inside here-strings passed to native commands).
