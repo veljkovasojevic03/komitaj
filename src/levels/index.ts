@@ -6,9 +6,28 @@ import { commit } from './03-commit'
 import { branch } from './04-branch'
 import { fastForward } from './05-fast-forward'
 import { merge } from './06-merge'
+import { conflict } from './07-conflict'
+import { revert } from './08-revert'
+import { detached } from './09-detached'
+import { resetSoft } from './10-reset-soft'
+import { resetHard } from './11-reset-hard'
+import { rebase } from './12-rebase'
 import type { Level, LevelId } from './types'
 
-export const levels: readonly Level[] = [init, add, commit, branch, fastForward, merge]
+export const levels: readonly Level[] = [
+  init,
+  add,
+  commit,
+  branch,
+  fastForward,
+  merge,
+  conflict,
+  revert,
+  detached,
+  resetSoft,
+  resetHard,
+  rebase,
+]
 
 export function levelById(id: string): Level | undefined {
   return levels.find((l) => l.id === id)

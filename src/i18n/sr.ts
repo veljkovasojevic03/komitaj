@@ -37,6 +37,9 @@ export const sr = {
     legendStation: 'Commit',
     legendInterchange: 'Merge commit',
     legendGhost: 'Commit van grana',
+    merging: 'Merge u toku',
+    mergingHelp:
+      'Spajaš {theirs} u {ours}. Reši konflikte, pa git add i git commit. Odustaješ sa git merge --abort.',
   },
   terminal: {
     label: 'Terminal',
@@ -60,6 +63,12 @@ export const sr = {
     save: 'Sačuvaj',
     cancel: 'Odustani',
     hint: 'Ctrl+Enter čuva, Esc zatvara.',
+    conflictHelp:
+      'Ovaj fajl ima konflikt. Ostavi redove koji treba da ostanu i obriši sva tri markera, pa sačuvaj.',
+    ours: 'tvoja grana (HEAD)',
+    theirs: 'druga grana ({branch})',
+    markersLeft: 'Markera konflikta još ima: {count}.',
+    markersGone: 'Nema više markera. Sačuvaj, pa git add {file}.',
   },
   home: {
     lead: 'Kucaš prave git komande, a mapa ti pokazuje šta se dešava u repozitorijumu. Bez instalacije i bez naloga.',
@@ -115,8 +124,11 @@ export const sr = {
     realTitle: 'Na tvom računaru',
     next: 'Sledeći nivo',
     retry: 'Igraj ponovo',
-    lastLevel: 'To su svi nivoi za sada. Novi stižu uskoro: konflikti, revert, reset i rebase.',
+    lastLevel:
+      'To je bio poslednji nivo. Sada znaš osnove Git-a: snimke, grane, spajanje, poništavanje i rebase. Uskoro stiže peskovnik za slobodno vežbanje, a kasnije i GitHub.',
     notFound: 'Taj nivo ne postoji.',
+    markersCommitted:
+      'U fajlovima su ostali markeri konflikta (<<<<<<<, =======, >>>>>>>). Pravi git bi to dozvolio, ali sajt bi bio pokvaren. Kreni nivo ispočetka i obriši markere pre git add.',
   },
   levels: {
     init: {
@@ -233,6 +245,120 @@ export const sr = {
       real: 'Na računaru Git ovde otvori editor sa porukom "Merge branch \'akcija\'". Sačuvaj i zatvori ga i merge je gotov. Sa `git merge akcija -m "poruka"` editor se ne otvara.',
       realCode:
         "$ git merge akcija\nMerge made by the 'ort' strategy.\n akcija.txt | 1 +\n 1 file changed, 1 insertion(+)\n create mode 100644 akcija.txt\n$ git log --oneline --graph\n*   c00fef3 Merge branch 'akcija'\n|\\\n| * 135febf Najava vikend akcije\n* | 0a92be3 Radno vreme\n|/\n* 0f94510 Prva verzija sajta",
+    },
+    conflict: {
+      title: 'Ko je u pravu?',
+      summary: 'merge konflikt',
+      story:
+        'Kolega Luka je na svojoj grani luka stavio cenu kifle 55 dinara, a Vesna je tebi rekla 60. Obe izmene su u istoj liniji, pa Git ne zna koju da zadrži. Vesna presuđuje: važi 60.',
+      concept:
+        'Konflikt nastaje kad obe grane promene iste linije istog fajla. Git tada zastane usred merge-a i u fajl upiše obe verzije, između markera: od `<<<<<<<` do `=======` je verzija sa tvoje grane (HEAD), a od `=======` do `>>>>>>>` verzija sa druge grane. Ti odlučuješ šta ostaje: izmeni fajl i obriši markere, a `git add` i `git commit` završavaju merge.',
+      analogy:
+        'Kao kad dva konobara na istu tablu napišu različite cene: neko mora da obriše pogrešnu i ostavi jednu.',
+      task: 'Spoji granu luka u main. Kad nastane konflikt, otvori cene.txt (klik na fajl), ostavi redove `kifla 60` i `burek 200`, obriši markere i sačuvaj. Zatim `git add cene.txt` i `git commit -m "poruka"`.',
+      hint1:
+        'Konflikt nije greška: Git samo čeka tvoju odluku. Na kraju u fajlu ne sme ostati nijedan red sa `<<<<<<<`, `=======` ili `>>>>>>>`.',
+      hint2:
+        '`git merge luka`, pa u editoru ostavi samo redove kifla 60 i burek 200. Na kraju `git add cene.txt` i `git commit -m "Spojene cene"`.',
+      learned:
+        'Konflikt nastaje kad dve grane menjaju iste linije.\nGit upisuje obe verzije između markera `<<<<<<<`, `=======` i `>>>>>>>`.\nRešavanje: izmeni fajl, obriši markere, `git add`, pa `git commit`.\nAko se predomisliš usred merge-a, `git merge --abort` vraća sve kao pre.',
+      real: 'Na računaru fajl otvaraš u svom editoru; VS Code nudi i dugmad za izbor verzije. Za vreme konflikta `git status` pokazuje koji fajlovi čekaju rešenje.',
+      realCode:
+        '$ git merge luka\nAuto-merging cene.txt\nCONFLICT (content): Merge conflict in cene.txt\nAutomatic merge failed; fix conflicts and then commit the result.\n$ cat cene.txt\n<<<<<<< HEAD\nkifla 60\n=======\nkifla 55\n>>>>>>> luka\nburek 200\n$ git add cene.txt\n$ git commit -m "Spojene cene, kifla 60"\n[main 229c660] Spojene cene, kifla 60',
+    },
+    revert: {
+      title: 'Ispravka, ne brisanje',
+      summary: 'git revert',
+      story:
+        'Greška! Na sajtu je objavljena akcija „sve za 1 dinar“. Sajt je javan i istoriju već imaju i drugi, pa je ne prepravljaš, nego dodaješ ispravku. Radno vreme, dodato posle akcije, mora da ostane.',
+      concept:
+        '`git revert` pravi novi commit koji radi suprotno od nekog starog: šta je stari dodao, revert briše, i obrnuto. Stari commit ostaje u istoriji, pa se uvek vidi šta se desilo. Commit navodiš hash-om ili relativno: `HEAD~1` je commit pre poslednjeg.',
+      analogy:
+        'Kao ispravka u novinama: ne skupljaš stare primerke, nego u sledećem broju objaviš „ispravka greške sa strane 3“.',
+      task: 'Poništi commit "Akcija za vikend" pomoću `git revert`, tako da commit "Radno vreme" ostane.',
+      hint1:
+        'Revert ne briše commit, već dodaje novi. Treba samo da mu kažeš koji commit poništava, a to je onaj pre poslednjeg.',
+      hint2:
+        '`git revert HEAD~1`, ili `git revert` sa hash-om commit-a "Akcija za vikend" sa mape.',
+      learned:
+        '`git revert commit` pravi novi commit koji poništava izmene starog.\nIstorija se ne menja, pa je revert bezbedan i na grani koju dele drugi.\n`HEAD~1` znači „jedan commit pre HEAD“, `HEAD~2` dva pre, i tako dalje.',
+      real: 'Na računaru git otvori editor sa porukom "Revert ...". Sačuvaj i zatvori ga, ili dodaj `--no-edit` da se editor ne otvara.',
+      realCode:
+        '$ git revert HEAD~1\n[main e0ebff3] Revert "Akcija za vikend"\n Date: Thu Jan 15 10:03:00 2026 +0100\n 1 file changed, 1 deletion(-)\n delete mode 100644 akcija.txt',
+    },
+    detached: {
+      title: 'Šetnja kroz prošlost',
+      summary: 'git checkout (detached HEAD)',
+      story:
+        'Vesna se seća starog naslova sajta i želi da proba njegovu doradu, ali tako da main ostane kakav je. Prvo treba otići na prvi commit.',
+      concept:
+        'Obično HEAD pokazuje na granu. `git checkout` sa commit-om (hash ili `HEAD~2`) vodi HEAD direktno na taj commit: to je „detached HEAD“. Tada možeš da gledaš stare fajlove, pa i da praviš commit-ove, ali oni nemaju granu. Ako ih želiš sačuvati, napravi granu sa `git switch -c ime`.',
+      analogy:
+        'Kao odlazak na staru stanicu van linije: možeš tamo da prošetaš, ali ako napraviš novu prugu, daj joj ime, inače je niko neće naći.',
+      task: 'Idi na prvi commit sa `git checkout HEAD~2`. Promeni naslov: `echo "Pekara Kifla, od 1985." > index.html`, pa napravi commit. Na kraju sačuvaj taj commit u novoj grani stari-naslov.',
+      hint1:
+        '`HEAD~2` je commit dva koraka pre trenutnog. Grana koju napraviš posle commit-a u detached HEAD stanju odmah ga „pokupi“.',
+      hint2:
+        '`git checkout HEAD~2`, izmeni fajl, `git commit -am "poruka"` (`-a` sam doda izmenjene fajlove), pa `git switch -c stari-naslov`.',
+      learned:
+        '`git checkout commit` vodi HEAD na stari commit: to je detached HEAD.\nCommit-ovi u tom stanju nemaju granu; čuvaš ih sa `git switch -c ime`.\nNa granu se vraćaš sa `git switch main`.\nNovija komanda za odlazak na commit je `git switch --detach commit`.',
+      real: 'Na računaru git ispisuje dugo upozorenje o detached HEAD stanju. Ne plaši se: kaže isto što i ovde, samo na engleskom.',
+      realCode:
+        "$ git checkout HEAD~2\nNote: switching to 'HEAD~2'.\n\nYou are in 'detached HEAD' state. You can look around, make experimental\nchanges and commit them, and you can discard any commits you make in this\nstate without impacting any branches by switching back to a branch.\n...\nHEAD is now at 34d9520 Prva verzija sajta\n$ git commit -am \"Stari naslov sa godinom\"\n[detached HEAD 89561a5] Stari naslov sa godinom\n 1 file changed, 1 insertion(+), 1 deletion(-)\n$ git switch -c stari-naslov\nSwitched to a new branch 'stari-naslov'",
+    },
+    'reset-soft': {
+      title: 'Dva commit-a u jedan',
+      summary: 'git reset --soft',
+      story:
+        'Stranicu sa kontaktom si snimio u dva sitna commit-a. Pre nego što iko vidi istoriju, hoćeš da to bude jedan uredan commit.',
+      concept:
+        '`git reset` pomera granu unazad, na stariji commit. Sa `--soft` se fajlovi i staging area ne diraju: izmene iz preskočenih commit-ova čekaju spremne za novi commit. Stari commit-ovi ne nestaju odmah, ali ih više ne vidi nijedna grana (na mapi su sivi).',
+      analogy: 'Kao da dva poluprazna paketa raspakuješ na sto i sve spakuješ u jedan.',
+      task: 'Vrati main dva commit-a unazad sa `git reset --soft HEAD~2`, pa sve izmene snimi u jedan commit.',
+      hint1: 'Posle `--soft` reset-a izmene su već u staging area, pa treba samo jedan commit.',
+      hint2: '`git reset --soft HEAD~2`, pa `git commit -m "Stranica sa kontaktom"`.',
+      learned:
+        '`git reset --soft commit`: grana ide unazad, izmene ostaju u staging area.\n`git reset commit` (to je `--mixed`): izmene ostaju u fajlovima, ali van staging area.\nReset menja istoriju: koristi ga samo za commit-ove koje još nisi podelio sa drugima.',
+      real: 'Na računaru `git reset --soft` ne ispisuje ništa. Rezultat proveri sa `git log --oneline`.',
+      realCode:
+        '$ git reset --soft HEAD~2\n$ git commit -m "Stranica sa kontaktom"\n[main e9d6f4e] Stranica sa kontaktom\n 1 file changed, 2 insertions(+)\n create mode 100644 kontakt.txt\n$ git log --oneline\ne9d6f4e (HEAD -> main) Stranica sa kontaktom\n0f94510 Prva verzija sajta',
+    },
+    'reset-hard': {
+      title: 'Baci probu',
+      summary: 'git reset --hard',
+      story:
+        'Roze pozadina se Vesni nije dopala, a ni naslov sa uzvicima koji još nije ni snimljen. Sve to treba baciti i vratiti se na prvu verziju sajta.',
+      concept:
+        '`git reset --hard` vraća granu na stariji commit i uz to prepisuje staging area i fajlove tim snimkom. Sve necommit-ovane izmene u praćenim fajlovima nestaju. To je komanda koja zaista briše rad, zato je koristi pažljivo.',
+      analogy: 'Kao kad pocepaš skicu i kreneš od poslednje čiste kopije.',
+      task: 'Vrati se na commit "Prva verzija sajta", tako da nestanu i commit sa roze pozadinom i izmena u index.html.',
+      hint1:
+        'Treba ti reset koji dira i granu, i staging area, i fajlove. Ciljni commit je onaj pre poslednjeg.',
+      hint2: '`git reset --hard HEAD~1`.',
+      learned:
+        '`git reset --hard commit` vraća granu, staging area i fajlove na taj commit.\nNecommit-ovane izmene u praćenim fajlovima se gube zauvek.\nNepraćene fajlove `reset --hard` ne briše.\nAko su commit-ovi već podeljeni sa drugima, umesto reset-a koristi revert.',
+      real: 'Na računaru isto. Pre `--hard` je dobro pogledati `git status`, da znaš šta ćeš izgubiti.',
+      realCode:
+        '$ git reset --hard HEAD~1\nHEAD is now at 0f94510 Prva verzija sajta\n$ git status\nOn branch main\nnothing to commit, working tree clean',
+    },
+    rebase: {
+      title: 'Prava linija',
+      summary: 'git rebase',
+      story:
+        'Galerija slika je gotova na svojoj grani, ali je u međuvremenu na main stiglo radno vreme. Vesna voli urednu istoriju: bez merge commit-a, jedna prava linija.',
+      concept:
+        '`git rebase main` uzima commit-ove tvoje grane i ponovo ih primenjuje na vrh grane main, kao da si počeo od najnovijeg stanja. Commit-ovi dobijaju nove hash-eve, a stari ostaju sivi na mapi. Posle toga je merge u main običan fast-forward.',
+      analogy:
+        'Kao kad liniju koja se odvajala sa stare stanice premestiš da kreće sa poslednje: putanja je ista, polazište novo.',
+      task: 'Stojiš na grani galerija. Prebaci je na vrh grane main sa `git rebase main`, pa pređi na main i spoji u nju galeriju (biće fast-forward).',
+      hint1:
+        'Rebase se radi sa grane koju premeštaš, a navodi se grana na koju ide. Posle toga main samo treba da se pomeri napred.',
+      hint2: '`git rebase main`, pa `git switch main` i `git merge galerija`.',
+      learned:
+        '`git rebase grana` ponovo primenjuje tvoje commit-ove na vrh druge grane.\nIstorija postaje prava linija, a commit-ovi dobijaju nove hash-eve.\nRebase menja istoriju: ne radi ga na granama koje drugi već koriste.\nRebase i merge daju iste fajlove; razlikuje se samo izgled istorije.',
+      real: 'Na računaru isto. Ako rebase naiđe na konflikt, git stane i traži da ga rešiš, pa `git rebase --continue`. To ovde još ne vežbamo.',
+      realCode:
+        "$ git rebase main\nSuccessfully rebased and updated refs/heads/galerija.\n$ git switch main\nSwitched to branch 'main'\n$ git merge galerija\nUpdating 8e5c4ba..d8b00aa\nFast-forward\n galerija.html | 1 +\n 1 file changed, 1 insertion(+)\n create mode 100644 galerija.html",
     },
   },
   explain: {
