@@ -47,6 +47,25 @@ test('clone, commit and push: the map and the Depo update together', async ({ pa
   await expect(dialog).toBeHidden()
 })
 
+test('the colleague pushes during a level, so the first push is rejected', async ({ page }) => {
+  await page.goto('./#/nivo/rejected')
+  await page.getByRole('button', { name: 'Kreni' }).click()
+  await type(page, ['echo "pogača 80" >> cene.txt', 'git commit -am "Pogača"'])
+  const terminal = page.getByRole('region', { name: 'Terminal' })
+  await expect(terminal).toContainText(
+    'U međuvremenu: Kolega šalje svoje commit-ove na Depo (main)',
+  )
+  await expect(page.getByRole('tab', { name: 'Depo' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tabpanel')).toContainText('Dnevni meni (Kolega)')
+
+  await type(page, ['git push'])
+  await expect(terminal).toContainText('! [rejected]        main -> main (fetch first)')
+  // The rebase way is accepted as well as the merge in the solution.
+  await type(page, ['git pull --rebase', 'git push'])
+  await expect(page.getByRole('heading', { name: 'Nivo rešen!' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Zvezdice: 3 od 3' })).toBeVisible()
+})
+
 test('the Files and Depo tabs work with the arrow keys', async ({ page }) => {
   await page.goto('./#/peskovnik')
   await page.getByRole('radio', { name: 'Projekta na Depou' }).check()

@@ -51,6 +51,7 @@ export const sr = {
       merge: 'Spajanje',
       undo: 'Poništavanje',
       history: 'Prepravljanje istorije',
+      remote: 'Rad sa Depoom (GitHub)',
       shell: 'Fajlovi u terminalu',
     },
     entries: {
@@ -139,6 +140,36 @@ export const sr = {
         forms: '`git rebase grana`: premešta trenutnu granu na vrh grane grana.',
         warn: 'Rebase menja istoriju: ne radi ga na granama koje drugi već koriste.',
       },
+      clone: {
+        what: 'Preuzima ceo repozitorijum sa servera (Depo, u stvarnom svetu GitHub): sve commit-ove, grane i fajlove. Server se u kopiji zove origin, a njegove grane vidiš kao `origin/main`.',
+        forms:
+          '`git clone adresa`: pravi folder sa imenom projekta i u njega preuzima repozitorijum.\n`git clone adresa folder`: isto, u folder sa drugim imenom.',
+        warn: '',
+      },
+      push: {
+        what: 'Šalje tvoje nove commit-ove na server i tamo pomera granu. Commit-ovi koji nisu poslati postoje samo na tvom računaru.',
+        forms:
+          '`git push`: šalje trenutnu granu na granu koju prati.\n`git push -u origin grana`: šalje novu granu i podešava da je prati (upstream); posle je dovoljno `git push`.',
+        warn: 'Ako server ima commit-ove koje ti nemaš, push se odbija (rejected). Tada prvo `git pull`, pa ponovo `git push`.',
+      },
+      fetch: {
+        what: 'Preuzima nove commit-ove sa servera i pomera `origin/*` grane. Tvoje grane i fajlove ne dira, pa je bezbedan u svakom trenutku.',
+        forms:
+          '`git fetch`: preuzima novosti sa origin.\n`git merge origin/main`: posle fetch-a spaja preuzeto u trenutnu granu.',
+        warn: '',
+      },
+      pull: {
+        what: 'Fetch i merge u jednoj komandi: preuzme novosti sa servera i spoji ih u trenutnu granu.',
+        forms:
+          '`git pull`: preuzima i spaja granu koju trenutna grana prati.\n`git pull --no-rebase`: kad su se grane razišle, spaja ih merge commit-om.\n`git pull --rebase`: kad su se grane razišle, premešta tvoje commit-ove na vrh preuzetih.',
+        warn: 'Kad i ti i server imate nove commit-ove, git traži da izabereš `--no-rebase` ili `--rebase` (ili `git config pull.rebase false` / `true`).',
+      },
+      remote: {
+        what: 'Upravlja vezama sa serverima. Posle clone-a veza se zove origin i već je podešena.',
+        forms:
+          '`git remote -v`: spisak veza sa adresama.\n`git remote add origin adresa`: dodaje vezu u repozitorijum napravljen sa git init.\n`git branch -vv`: koju granu na serveru prati koja tvoja.',
+        warn: '',
+      },
       files: {
         what: 'Obične komande terminala za pravljenje i čitanje fajlova. Ne broje se kao potezi. Fajl možeš da izmeniš i klikom na njega u listi fajlova.',
         forms:
@@ -195,6 +226,9 @@ export const sr = {
     placeholder: 'npr. git status',
     welcome:
       'Ovo je terminal. Otkucaj help za spisak komandi. Tab dopunjava započetu reč, a ↑ i ↓ vraćaju ranije komande.',
+    kolegaPushed:
+      'U međuvremenu: Kolega šalje svoje commit-ove na Depo ({branches}). Tvoj računar za to ne zna dok ne pita Depo.',
+    kolegaWorked: 'U međuvremenu: Kolega radi na svom računaru.',
   },
   files: {
     label: 'Fajlovi',
@@ -526,6 +560,119 @@ export const sr = {
       real: 'Na računaru isto. Ako rebase naiđe na konflikt, git stane i traži da ga rešiš, pa `git rebase --continue`. To ovde još ne vežbamo.',
       realCode:
         "$ git rebase main\nSuccessfully rebased and updated refs/heads/galerija.\n$ git switch main\nSwitched to branch 'main'\n$ git merge galerija\nUpdating 8e5c4ba..d8b00aa\nFast-forward\n galerija.html | 1 +\n 1 file changed, 1 insertion(+)\n create mode 100644 galerija.html",
+    },
+    clone: {
+      title: 'Kopija sa Depoa',
+      summary: 'git clone',
+      story:
+        'Kolega je postavio sajt pekare na Depo, da ceo tim radi na istom projektu. Na tvom računaru projekta još nema: folder /home/ti je prazan.',
+      concept:
+        'Depo je server koji čuva zajednički repozitorijum; u stvarnom svetu to je GitHub. `git clone adresa` preuzima ceo repozitorijum sa servera: sve commit-ove, grane i fajlove. Kopija pamti odakle je došla pod imenom origin, a grane sa servera vidiš kao `origin/main`: to je poslednje što tvoj računar zna o grani main na Depou.',
+      analogy:
+        'Kao kad u depou prepišeš ceo red vožnje: dobiješ sve linije i stanice, a na kopiji piše iz kog je depoa.',
+      task: 'Preuzmi projekat sa Depoa: `git clone https://depo.komitaj/kifla/pekara.git`. Adresu vidiš i u tabu Depo, na dugmetu Proširi.',
+      hint1:
+        'Za repozitorijum sa servera ne treba git init: jedna komanda pravi folder i donosi celu istoriju.',
+      hint2: '`git clone` i adresa repozitorijuma. Tab dopunjava adresu.',
+      learned:
+        '`git clone adresa` preuzima ceo repozitorijum: commit-ove, grane i fajlove.\nServer se u kopiji zove origin.\n`origin/main` pokazuje gde je main na serveru bio kad je tvoj računar poslednji put pitao.\nKlonira se jednom; posle toga služe fetch, pull i push.',
+      real: 'Na računaru adresa je sa pravog GitHub-a, npr. https://github.com/vesna/pekara.git, a git ispisuje i redove o preuzimanju (remote: Enumerating objects...). Posle clone-a uđi u folder sa `cd pekara`; u igri se to dešava samo.',
+      realCode:
+        "$ git clone https://github.com/vesna/pekara.git\nCloning into 'pekara'...\n$ cd pekara\n$ git log --oneline\ncf678a6 (HEAD -> main, origin/main, origin/HEAD) Cene\n37ba2a9 Prva verzija sajta",
+    },
+    push: {
+      title: 'Pošalji na Depo',
+      summary: 'git push',
+      story:
+        'Burek stiže na cenovnik. Commit sa tom izmenom biće samo na tvom računaru: kolega i sajt ga ne vide dok ga ne pošalješ na Depo.',
+      concept:
+        'Commit je lokalan: živi samo u tvom repozitorijumu. `git push` šalje tvoje nove commit-ove na server i tamo pomera granu. Posle push-a se pomera i `origin/main`, jer tvoj računar sada zna da je main na Depou tamo gde i tvoj. `git status` kaže koliko je commit-ova tvoja grana ispred servera (ahead).',
+      analogy:
+        'Kao kad novu stanicu ucrtaš u svoju kopiju mape, pa je odneseš u depo da je ucrtaju i na glavnu mapu.',
+      task: 'Dodaj red `burek 250` na kraj fajla cene.txt, snimi ga u commit i pošalji na Depo sa `git push`. Posle push-a pogledaj tab Depo.',
+      hint1:
+        'Prvo commit kao i do sada: add, pa commit. `git status` posle commit-a kaže da je grana ispred origin/main.',
+      hint2:
+        '`echo "burek 250" >> cene.txt`, `git add cene.txt`, `git commit -m "Burek na cenovniku"`, pa `git push`.',
+      learned:
+        'Commit je samo na tvom računaru dok ga ne pošalješ.\n`git push` šalje commit-ove na server i tamo pomera granu.\nGrana dobijena sa clone već zna kuda ide, pa je dovoljno `git push` bez ičega.\n`git status` pokazuje koliko je grana ispred (ahead) ili iza (behind) servera.',
+      real: 'Na računaru GitHub prvi put traži prijavu (u pregledaču ili tokenom). Git ispisuje i redove o slanju (Enumerating objects..., Writing objects...).',
+      realCode:
+        '$ git status\nOn branch main\nYour branch is ahead of \'origin/main\' by 1 commit.\n  (use "git push" to publish your local commits)\n\nnothing to commit, working tree clean\n$ git push\nTo https://github.com/vesna/pekara.git\n   cf678a6..17bf2db  main -> main',
+    },
+    fetch: {
+      title: 'Šta ima novo na Depou',
+      summary: 'git fetch',
+      story:
+        'Kolega je jutros dodao radno vreme i poslao ga na Depo. Tvoj računar to još ne zna: `git status` i dalje kaže da je sve u redu.',
+      concept:
+        'Git ne pita server sam od sebe. `origin/main` je samo sećanje na to gde je main na Depou bio pri poslednjem razgovoru. `git fetch` preuzima nove commit-ove sa servera i pomera `origin/main`, ali tvoju granu main i fajlove ne dira. Šta je stiglo vidiš sa `git status` ili `git log origin/main`, a spajaš sa `git merge origin/main`.',
+      analogy:
+        'Kao kad pozoveš depo i zapišeš izmene reda vožnje sa strane: svoju mapu menjaš tek kad odlučiš.',
+      task: 'Preuzmi novosti sa `git fetch` i pogledaj `git status`. Zatim spoji kolegin commit u svoju granu main sa `git merge origin/main`.',
+      hint1:
+        'Posle fetch-a je `origin/main` ispred tvoje grane main. Merge sa njim je fast-forward.',
+      hint2: '`git fetch`, `git status`, pa `git merge origin/main`.',
+      learned:
+        '`git status` ne pita server: zna samo ono što je donela poslednja veza sa njim.\n`git fetch` donosi nove commit-ove i pomera `origin/main`, ali ne dira tvoje grane i fajlove.\nPosle fetch-a pregledaš šta je stiglo, pa spajaš sa `git merge origin/main`.',
+      real: 'Na računaru isto. Fetch je bezbedan u svakom trenutku: ništa tvoje ne menja.',
+      realCode:
+        '$ git fetch\nFrom https://github.com/vesna/pekara\n   24c2950..6a6f197  main       -> origin/main\n$ git status\nOn branch main\nYour branch is behind \'origin/main\' by 1 commit, and can be fast-forwarded.\n  (use "git pull" to update your local branch)\n\nnothing to commit, working tree clean\n$ git merge origin/main\nUpdating 24c2950..6a6f197\nFast-forward\n radno-vreme.txt | 1 +\n 1 file changed, 1 insertion(+)\n create mode 100644 radno-vreme.txt',
+    },
+    pull: {
+      title: 'Fetch i merge odjednom',
+      summary: 'git pull',
+      story:
+        'Kolega je poslao dnevni meni i novu cenu pogače. Ovog puta novosti treba da stignu odmah, jednom komandom.',
+      concept:
+        '`git pull` je fetch i merge u jednoj komandi: preuzme nove commit-ove sa servera i odmah ih spoji u granu na kojoj si. Kad nemaš svojih novih commit-ova, spajanje je fast-forward: grana se samo pomeri napred.',
+      analogy:
+        'Kao kad ti depo ne samo javi izmene reda vožnje, nego ih odmah i ucrta u tvoju mapu.',
+      task: 'Dovuci kolegine commit-ove u svoju granu main sa `git pull`.',
+      hint1: 'Jedna komanda radi i fetch i merge.',
+      hint2: '`git pull`.',
+      learned:
+        '`git pull` je `git fetch` plus merge grane koju tvoja grana prati.\nBez tvojih novih commit-ova to je fast-forward.\nPre početka rada uradi pull, da kreneš od najnovijeg stanja.',
+      real: 'Na računaru isto, uz redove o preuzimanju (remote: Enumerating objects...).',
+      realCode:
+        '$ git pull\nFrom https://github.com/vesna/pekara\n   38a7c35..90e7cef  main       -> origin/main\nUpdating 38a7c35..90e7cef\nFast-forward\n cene.txt | 1 +\n meni.txt | 1 +\n 2 files changed, 2 insertions(+)\n create mode 100644 meni.txt',
+    },
+    rejected: {
+      title: 'Neko je bio brži',
+      summary: 'odbijen push, git pull',
+      story: 'Pogača ide na cenovnik. Kolega za to vreme radi na dnevnom meniju, na svom računaru.',
+      concept:
+        'Push prolazi samo ako se grana na serveru pomera napred, bez gubljenja tuđih commit-ova. Ako je neko u međuvremenu poslao svoje commit-ove, git odbija push (rejected) da ih ne bi pregazio. Rešenje je `git pull`, da se kolegin rad spoji sa tvojim, pa ponovo `git push`. Kad su se grane razišle, pull traži da izabereš način: `--no-rebase` pravi merge commit, a `--rebase` premešta tvoj commit na vrh koleginog.',
+      analogy:
+        'Kao kad doneseš svoju mapu u depo, a tamo su u međuvremenu ucrtali novu stanicu: prvo prepišeš njihovu, pa tek onda dodaš svoju.',
+      task: 'Dodaj red `pogača 80` na kraj fajla cene.txt, snimi commit i pošalji ga sa `git push`. Ako Depo odbije, spoji kolegin rad sa `git pull` i pošalji ponovo.',
+      hint1:
+        'Odbijen push ništa ne kvari. Prvo dovuci kolegin commit, pa pošalji oba. Pull ovde traži izbor: `--no-rebase` ili `--rebase`.',
+      hint2: '`git pull --no-rebase` (ili `git pull --rebase`), pa `git push`.',
+      learned:
+        'Push se odbija kad server ima commit-ove koje ti nemaš ("fetch first": prvo preuzmi).\nTada `git pull`, pa ponovo `git push`.\nKad su se grane razišle, `git pull --no-rebase` pravi merge commit, a `git pull --rebase` premešta tvoje commit-ove na vrh.\nIzbor se pamti jednom zauvek sa `git config pull.rebase false` (merge) ili `true` (rebase).',
+      real: 'Na računaru isto. Git for Windows pri instalaciji obično podesi `pull.rebase false`, pa tamo običan `git pull` odmah radi merge. Na drugim sistemima git traži izbor, kao ovde.',
+      realCode:
+        "$ git push\nTo https://github.com/vesna/pekara.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'https://github.com/vesna/pekara.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. This is usually caused by another repository pushing to\nhint: the same ref. If you want to integrate the remote changes, use\nhint: 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.\n$ git pull --no-rebase\nFrom https://github.com/vesna/pekara\n   16ebd7a..ec4d606  main       -> origin/main\nMerge made by the 'ort' strategy.\n meni.txt | 1 +\n 1 file changed, 1 insertion(+)\n create mode 100644 meni.txt\n$ git push\nTo https://github.com/vesna/pekara.git\n   ec4d606..952d8f8  main -> main",
+    },
+    'push-upstream': {
+      title: 'Nova grana na Depou',
+      summary: 'git push -u',
+      story:
+        'Vesna želi vikend akciju na sajtu, ali tek kad je kolega pregleda. Akcija ide na posebnu granu, i ta grana treba i na Depo.',
+      concept:
+        'Grana napravljena na tvom računaru ne postoji na serveru i ne zna kuda ide, pa običan `git push` odbija. `git push -u origin akcija` pravi granu akcija na Depou i pamti vezu (upstream): tvoja grana akcija prati `origin/akcija`. Od tada su dovoljni `git push` i `git pull` bez ičega, a `git status` poredi granu sa serverom.',
+      analogy:
+        'Kao kad otvoriš novu liniju: prvo je upišeš u depo, a od tada svaki tramvaj na njoj zna u koji depo se vraća.',
+      task: 'Napravi granu akcija i u njoj fajl akcija.txt sa tekstom `Dva bureka za 400`. Snimi commit i pošalji granu na Depo tako da je prati: `git push -u origin akcija`.',
+      hint1: '`-u` (dugo: `--set-upstream`) šalje granu i pamti da je prati grana na serveru.',
+      hint2:
+        '`git switch -c akcija`, `echo "Dva bureka za 400" > akcija.txt`, `git add akcija.txt`, `git commit -m "Akcija"`, pa `git push -u origin akcija`.',
+      learned:
+        'Nova lokalna grana ne postoji na serveru dok je ne pošalješ.\n`git push -u origin grana` šalje granu i podešava praćenje (upstream).\nPosle toga su dovoljni `git push` i `git pull`.\n`git branch -vv` pokazuje koju granu na serveru prati koja tvoja.',
+      real: 'Na računaru isto. Bez `-u` git ispiše tačnu komandu za to: `git push --set-upstream origin akcija`.',
+      realCode:
+        "$ git push\nfatal: The current branch akcija has no upstream branch.\nTo push the current branch and set the remote as upstream, use\n\n    git push --set-upstream origin akcija\n\n...\n$ git push -u origin akcija\nTo https://github.com/vesna/pekara.git\n * [new branch]      akcija -> akcija\nbranch 'akcija' set up to track 'origin/akcija'.",
     },
   },
   explain: {

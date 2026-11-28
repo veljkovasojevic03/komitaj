@@ -15,11 +15,14 @@ import type { Level } from '../levels'
 import {
   countsAsMove,
   gitSubcommand,
-  goalMismatches,
+  goalMet,
+  meanwhileAfter,
   starsFor,
-  startState,
-  targetState,
+  startWorld,
+  targetStates,
+  type World,
 } from '../levels/goal'
+import { t } from '../i18n'
 import { explanationText } from './explain'
 import { useProgress, type LevelResult } from './progress'
 import { playSound, soundFor } from './sound'
@@ -31,11 +34,16 @@ export interface TerminalEntry {
   output: OutputLine[]
   note?: string
   exitCode: number
+  /** A line about what the colleague just did, not a command of the player. */
+  kolega?: boolean
 }
 
 export interface LevelSession {
   level: Level
+  /** The target shown on the map (the solution's). */
   target: RepoState
+  /** Every accepted end state (the solution's and the alternatives'). */
+  targets: RepoState[]
   phase: 'intro' | 'play' | 'done'
   /** Hint steps revealed (0-3); kept on restart so hints still cap the stars. */
   hints: number
@@ -44,8 +52,12 @@ export interface LevelSession {
 
 interface GameState {
   /** The state a restart returns to. */
-  start: RepoState
+  start: World
   repo: RepoState
+  /** The colleague's repository; works during a level through `meanwhile`. */
+  kolega: RepoState
+  /** Indexes of the level's `meanwhile` steps that already ran. */
+  fired: number[]
   entries: TerminalEntry[]
   history: string[]
   /** Events of the last command; `eventSeq` changes with every command. */
@@ -80,11 +92,34 @@ export function promptFor(repo: RepoState): string {
 
 let nextId = 1
 
+/** Free play has no colleague at work; an untouched repo stands in. */
+const alone = (player: RepoState): World => ({ player, kolega: createRepo() })
+
+/** The terminal line about what the colleague just did. */
+function kolegaEntry(events: readonly EngineEvent[]): TerminalEntry {
+  const branches = [
+    ...new Set(events.flatMap((e) => (e.type === 'serverBranchMoved' ? [e.branch] : []))),
+  ]
+  return {
+    id: nextId++,
+    prompt: '',
+    input: '',
+    output: [],
+    note: branches.length
+      ? t('terminal.kolegaPushed', { branches: branches.join(', ') })
+      : t('terminal.kolegaWorked'),
+    exitCode: 0,
+    kolega: true,
+  }
+}
+
 /** A fresh terminal and move count on `start`. */
-function fresh(start: RepoState, eventSeq: number) {
+function fresh(start: World, eventSeq: number) {
   return {
     start,
-    repo: start,
+    repo: start.player,
+    kolega: start.kolega,
+    fired: [],
     entries: [],
     events: [],
     eventSeq: eventSeq + 1,
@@ -99,7 +134,7 @@ export const useGame = create<GameState>((set, get) => {
   const checkGoal = () => {
     const { session, repo, moves, used } = get()
     if (session?.phase !== 'play') return
-    if (goalMismatches(session.level.goal, repo, session.target, new Set(used)).length) return
+    if (!goalMet(session.level.goal, repo, session.targets, new Set(used))) return
     const result: LevelResult = { stars: starsFor(session.level, moves, session.hints), moves }
     useProgress.getState().record(session.level.id, result)
     set({ session: { ...session, phase: 'done', result }, editing: null })
@@ -107,12 +142,12 @@ export const useGame = create<GameState>((set, get) => {
   }
 
   return {
-    ...fresh(createRepo(), 0),
+    ...fresh(alone(createRepo()), 0),
     history: [],
     session: null,
 
     execute: (input) => {
-      const { repo, entries, history, eventSeq, moves, used } = get()
+      const { repo, kolega, fired, session, entries, history, eventSeq, moves, used } = get()
       const trimmed = input.trim()
       const result = run(repo, trimmed)
       const cleared = result.events.some((e) => e.type === 'clearTerminal')
@@ -127,12 +162,26 @@ export const useGame = create<GameState>((set, get) => {
       // Moves count successful git commands only: a typo costs no star.
       const counted = countsAsMove(result)
       const sub = counted ? gitSubcommand(trimmed) : null
+      let world: World = { player: result.state, kolega }
+      let events = result.events
+      const added = cleared ? [] : [entry]
+      if (session && sub) {
+        const meanwhile = meanwhileAfter(session.level, world, fired, sub)
+        if (meanwhile.fired.length > fired.length) {
+          world = meanwhile.world
+          added.push(kolegaEntry(meanwhile.events))
+          // A colleague's push updates the Depo panel like the player's own.
+          events = [...events, ...meanwhile.events.filter((e) => e.type === 'serverBranchMoved')]
+          set({ fired: meanwhile.fired })
+        }
+      }
       set({
-        repo: result.state,
-        entries: cleared ? [] : [...entries, entry],
+        repo: world.player,
+        kolega: world.kolega,
+        entries: cleared ? added : [...entries, ...added],
         history:
           trimmed && history[history.length - 1] !== trimmed ? [...history, trimmed] : history,
-        events: result.events,
+        events,
         eventSeq: eventSeq + 1,
         moves: moves + (counted ? 1 : 0),
         used: sub && !used.includes(sub) ? [...used, sub] : used,
@@ -161,13 +210,15 @@ export const useGame = create<GameState>((set, get) => {
     },
 
     openSandbox: (start = createRepo()) =>
-      set({ ...fresh(start, get().eventSeq), history: [], session: null }),
+      set({ ...fresh(alone(start), get().eventSeq), history: [], session: null }),
 
-    openLevel: (level) =>
+    openLevel: (level) => {
+      const targets = targetStates(level)
       set({
-        ...fresh(startState(level), get().eventSeq),
-        session: { level, target: targetState(level), phase: 'intro', hints: 0, result: null },
-      }),
+        ...fresh(startWorld(level), get().eventSeq),
+        session: { level, target: targets[0], targets, phase: 'intro', hints: 0, result: null },
+      })
+    },
 
     beginLevel: () => {
       const { session } = get()

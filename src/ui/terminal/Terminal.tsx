@@ -12,6 +12,16 @@ function lineClass(text: string, stream: 'stdout' | 'stderr'): string {
 }
 
 function Entry({ entry }: { entry: TerminalEntry }) {
+  if (entry.kolega) {
+    return (
+      <li className="entry">
+        <p className="note note-kolega">
+          <span className="note-dot" aria-hidden="true" />
+          {entry.note}
+        </p>
+      </li>
+    )
+  }
   return (
     <li className="entry">
       <div className="cmd">

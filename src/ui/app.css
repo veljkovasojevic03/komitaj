@@ -400,6 +400,16 @@
   border-color: var(--line-1);
 }
 
+/* What the colleague did meanwhile: a purple station, in italics, without a command above. */
+.note-kolega {
+  margin: 0;
+  font-style: italic;
+}
+
+.note-kolega .note-dot {
+  border-color: var(--line-4);
+}
+
 .completions {
   margin: 0;
   padding: var(--space-2) var(--space-5) 0;

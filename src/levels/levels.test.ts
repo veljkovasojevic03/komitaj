@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { createRepo, run, type RepoState } from '../engine'
+import { createRepo, run } from '../engine'
 import { t } from '../i18n'
 import {
   countsAsMove,
   gitSubcommand,
+  goalMet,
   goalMismatches,
   isResolved,
+  meanwhileAfter,
   playCommands,
+  playLevel,
   solutionMoves,
   starsFor,
   startState,
   startWorld,
   targetState,
+  targetStates,
 } from './goal'
-import { levels } from './index'
+import { levelById, levels } from './index'
 import type { GoalSpec, Level } from './types'
 
 const base = ['git init', 'echo a > a.txt', 'git add .', 'git commit -m A']
@@ -197,29 +201,33 @@ describe('starsFor', () => {
   })
 })
 
-/** Play a level like the game does: count successful git commands. */
-function solve(level: Level) {
-  let state: RepoState = startState(level)
+/** Play a level like the game does: count successful git commands, let the colleague work. */
+function solve(level: Level, commands = level.solution) {
+  let world = startWorld(level)
+  let fired: number[] = []
   const used = new Set<string>()
   let moves = 0
-  for (const command of level.solution) {
-    const result = run(state, command)
+  for (const command of commands) {
+    const result = run(world.player, command)
     // Every step works; a merge that stops on a conflict is a planned step.
     expect(result.exitCode === 0 || countsAsMove(result), command).toBe(true)
+    world = { ...world, player: result.state }
     if (result.isGit) {
       expect(countsAsMove(result), command).toBe(true)
       moves++
-      used.add(gitSubcommand(command)!)
+      const sub = gitSubcommand(command)!
+      used.add(sub)
+      ;({ world, fired } = meanwhileAfter(level, world, fired, sub))
     }
-    state = result.state
   }
-  return { state, used, moves }
+  expect(fired.length, 'every meanwhile step ran').toBe(level.meanwhile?.length ?? 0)
+  return { state: world.player, used, moves }
 }
 
 describe.each(levels.map((level) => [level.id, level] as const))('level %s', (_, level) => {
   it('is not solved at the start', () => {
     const start = startState(level)
-    expect(goalMismatches(level.goal, start, targetState(level), new Set())).not.toEqual([])
+    expect(goalMet(level.goal, start, targetStates(level), new Set())).toBe(false)
   })
 
   it('is solved by its solution with 3 stars', () => {
@@ -227,6 +235,16 @@ describe.each(levels.map((level) => [level.id, level] as const))('level %s', (_,
     expect(goalMismatches(level.goal, state, targetState(level), used)).toEqual([])
     expect(starsFor(level, moves, 0)).toBe(3)
   })
+
+  it.each((level.alternatives ?? []).map((commands, i) => [i + 1, commands] as const))(
+    'is solved by alternative %i too',
+    (_, commands) => {
+      const { state, used } = solve(level, commands)
+      expect(goalMet(level.goal, state, targetStates(level), used)).toBe(true)
+      // An alternative is a different end state, not a copy of the solution's.
+      expect(goalMismatches(level.goal, state, targetState(level), used)).not.toEqual([])
+    },
+  )
 
   it('has all of its texts', () => {
     for (const field of [
@@ -246,6 +264,53 @@ describe.each(levels.map((level) => [level.id, level] as const))('level %s', (_,
 describe('level registry', () => {
   it('has unique ids', () => {
     expect(new Set(levels.map((l) => l.id)).size).toBe(levels.length)
+  })
+})
+
+describe('goals with the Depo', () => {
+  const level = levelById('push-upstream')!
+  const play = (commands: string[]) => playLevel(level, commands).player
+  const branch = ['git switch -c akcija', 'touch a', 'git add a', 'git commit -m A']
+
+  it('tells a pushed branch from one that is only local', () => {
+    const goal = { server: true, remoteBranches: true, upstreams: true }
+    const target = targetState(level)
+    expect(goalMismatches(goal, play(branch), target, new Set())).toEqual([
+      'server',
+      'remoteBranches',
+      'upstreams',
+    ])
+    // Pushed, but without -u: the branch does not track origin/akcija.
+    const plain = play([...branch, 'git push origin akcija'])
+    expect(goalMismatches(goal, plain, target, new Set())).toEqual(['upstreams'])
+    const fixed = playCommands(plain, ['git branch -u origin/akcija'])
+    expect(goalMismatches(goal, fixed, target, new Set())).toEqual([])
+  })
+})
+
+describe('meanwhile', () => {
+  const level = levelById('rejected')!
+
+  it('lets the colleague push once, after the first commit', () => {
+    let world = startWorld(level)
+    const before = world.player.server
+    let step = meanwhileAfter(level, world, [], 'status')
+    expect(step.fired).toEqual([])
+    expect(step.world.player.server).toBe(before)
+    step = meanwhileAfter(level, world, [], 'commit')
+    expect(step.fired).toEqual([0])
+    expect(step.events.some((e) => e.type === 'serverBranchMoved')).toBe(true)
+    world = step.world
+    expect(meanwhileAfter(level, world, step.fired, 'commit').world).toBe(world)
+  })
+
+  it('makes the first push of the level fail', () => {
+    const world = playLevel(level, ['echo x >> cene.txt', 'git commit -am X'])
+    const push = run(world.player, 'git push')
+    expect(push.exitCode).toBe(1)
+    expect(push.output.map((l) => l.text)).toContain(
+      ' ! [rejected]        main -> main (fetch first)',
+    )
   })
 })
 

@@ -2,10 +2,12 @@
 // each example is a short setup plus the commands shown, and its output is
 // computed by the engine, so it always matches what the game prints.
 
-import { createRepo, type RepoState } from '../../engine'
+import type { RepoState } from '../../engine'
 import type { Dictionary } from '../../i18n'
 import type { LevelId } from '../../levels'
-import { playCommands } from '../../levels/goal'
+import { clonedSite, depoSetup, DEPO_URL, publishSite } from '../../levels/depo'
+import { startWorld } from '../../levels/goal'
+import type { SetupStep } from '../../levels/types'
 
 export type RefGroup = keyof Dictionary['ref']['groups']
 export type RefId = keyof Dictionary['ref']['entries']
@@ -17,8 +19,10 @@ export interface RefEntry {
   name: string
   example: {
     worktree?: Record<string, string>
-    /** Run first and not shown. */
-    setup: string[]
+    /** Start in `/home/ti` with the Depo (the setup then clones from it). */
+    depo?: boolean
+    /** Run first and not shown; may include the colleague's steps. */
+    setup: SetupStep[]
     /** Run and shown with their output. */
     shown: string[]
   }
@@ -54,6 +58,14 @@ const conflicting = [
   'git commit -am "Kifla 60"',
 ]
 
+/** The colleague adds a commit and pushes it to the Depo. */
+const kolegaPushes: SetupStep[] = [
+  'echo "Radno vreme: 7-20h" > radno-vreme.txt',
+  'git add .',
+  'git commit -m "Radno vreme"',
+  'git push',
+].map((kolega) => ({ kolega }))
+
 export const REF_GROUPS: RefGroup[] = [
   'start',
   'save',
@@ -61,6 +73,7 @@ export const REF_GROUPS: RefGroup[] = [
   'merge',
   'undo',
   'history',
+  'remote',
   'shell',
 ]
 
@@ -189,6 +202,52 @@ export const REFERENCE: RefEntry[] = [
     level: 'rebase',
   },
   {
+    id: 'clone',
+    group: 'remote',
+    name: 'git clone',
+    example: {
+      depo: true,
+      setup: publishSite,
+      shown: [`git clone ${DEPO_URL}`, 'git log --oneline'],
+    },
+    level: 'clone',
+  },
+  {
+    id: 'push',
+    group: 'remote',
+    name: 'git push',
+    example: {
+      depo: true,
+      setup: [...clonedSite, 'echo "burek 250" >> cene.txt', 'git commit -am "Burek"'],
+      shown: ['git push', 'git switch -c akcija', 'git push -u origin akcija'],
+    },
+    level: 'push',
+  },
+  {
+    id: 'fetch',
+    group: 'remote',
+    name: 'git fetch',
+    example: {
+      depo: true,
+      setup: [...clonedSite, ...kolegaPushes],
+      shown: ['git fetch', 'git status'],
+    },
+    level: 'fetch',
+  },
+  {
+    id: 'pull',
+    group: 'remote',
+    name: 'git pull',
+    example: { depo: true, setup: [...clonedSite, ...kolegaPushes], shown: ['git pull'] },
+    level: 'pull',
+  },
+  {
+    id: 'remote',
+    group: 'remote',
+    name: 'git remote',
+    example: { depo: true, setup: clonedSite, shown: ['git remote -v', 'git branch -vv'] },
+  },
+  {
     id: 'files',
     group: 'shell',
     name: 'touch, echo, cat, ls, rm',
@@ -201,5 +260,6 @@ export const REFERENCE: RefEntry[] = [
 
 /** The repository an example starts from (also the sandbox start for "Probaj"). */
 export function exampleStart(entry: RefEntry): RepoState {
-  return playCommands(createRepo({ worktree: entry.example.worktree }), entry.example.setup)
+  const { worktree, depo, setup } = entry.example
+  return startWorld({ setup: depo ? depoSetup(setup) : { worktree, commands: setup } }).player
 }

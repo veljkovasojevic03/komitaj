@@ -12,6 +12,12 @@ import { detached } from './09-detached'
 import { resetSoft } from './10-reset-soft'
 import { resetHard } from './11-reset-hard'
 import { rebase } from './12-rebase'
+import { clone } from './13-clone'
+import { push } from './14-push'
+import { fetchLevel } from './15-fetch'
+import { pull } from './16-pull'
+import { rejected } from './17-rejected'
+import { pushUpstream } from './18-push-upstream'
 import type { Level, LevelId } from './types'
 
 export const levels: readonly Level[] = [
@@ -27,6 +33,12 @@ export const levels: readonly Level[] = [
   resetSoft,
   resetHard,
   rebase,
+  clone,
+  push,
+  fetchLevel,
+  pull,
+  rejected,
+  pushUpstream,
 ]
 
 export function levelById(id: string): Level | undefined {

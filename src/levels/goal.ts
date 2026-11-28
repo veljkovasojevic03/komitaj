@@ -10,6 +10,8 @@ import {
   run,
   runAs,
   type CommandResult,
+  type EngineEvent,
+  type GitObject,
   type Hash,
   type Identity,
   type RepoState,
@@ -17,7 +19,17 @@ import {
 import type { GoalSpec, Level, SetupStep } from './types'
 
 export type GoalAspect =
-  'repo' | 'graph' | 'branches' | 'head' | 'index' | 'worktree' | 'used' | 'resolved'
+  | 'repo'
+  | 'graph'
+  | 'branches'
+  | 'head'
+  | 'index'
+  | 'worktree'
+  | 'used'
+  | 'resolved'
+  | 'remoteBranches'
+  | 'server'
+  | 'upstreams'
 
 /**
  * Gives every commit a canonical id from its shape: its parents' ids in order
@@ -32,13 +44,25 @@ class Shapes {
     this.snapshots = snapshots
   }
 
+  /** Ids of the commits reachable from the branches, remote-tracking branches and HEAD. */
   of(state: RepoState): Map<Hash, number> {
     const git = state.git!
+    const head = headCommit(git)
+    return this.reachable(git.objects, [
+      ...Object.values(git.branches),
+      ...Object.values(git.remoteBranches),
+      ...(head ? [head] : []),
+    ])
+  }
+
+  /** Ids of the commits reachable from `tips` in a set of objects (a repo or a server repo). */
+  reachable(objects: Record<Hash, GitObject>, tips: readonly Hash[]): Map<Hash, number> {
     const memo = new Map<Hash, number>()
     const visit = (hash: Hash): number => {
       const known = memo.get(hash)
       if (known !== undefined) return known
-      const commit = getCommit(git, hash)
+      const commit = objects[hash]
+      if (commit?.type !== 'commit') throw new Error(`not a commit: ${hash}`)
       const parents = commit.parents.map(visit).join(',')
       const key = this.snapshots ? `${parents}|${commit.tree}` : parents
       let id = this.ids.get(key)
@@ -49,8 +73,7 @@ class Shapes {
       memo.set(hash, id)
       return id
     }
-    const head = headCommit(git)
-    for (const hash of [...Object.values(git.branches), ...(head ? [head] : [])]) visit(hash)
+    for (const hash of tips) visit(hash)
     return memo
   }
 }
@@ -75,6 +98,10 @@ export function goalMismatches(
   if (goal.worktree && sortedJson(player.worktree) !== sortedJson(target.worktree)) {
     out.push('worktree')
   }
+  if (goal.server) {
+    const shapes = new Shapes(false)
+    if (serverKey(player, shapes) !== serverKey(target, shapes)) out.push('server')
+  }
   if (!target.git) return out
   if (!player.git) return ['repo', ...out]
 
@@ -84,17 +111,49 @@ export function goalMismatches(
   const all = (ids: Map<Hash, number>) => [...ids.values()].sort((a, b) => a - b).join(',')
   if ((goal.graph || goal.snapshots) && all(mine) !== all(theirs)) out.push('graph')
 
-  const refs = (state: RepoState, ids: Map<Hash, number>) =>
-    sortedJson(
-      Object.fromEntries(Object.entries(state.git!.branches).map(([b, h]) => [b, ids.get(h)])),
-    )
-  if (goal.branches && refs(player, mine) !== refs(target, theirs)) out.push('branches')
+  const refs = (record: Record<string, Hash>, ids: Map<Hash, number>) =>
+    sortedJson(Object.fromEntries(Object.entries(record).map(([b, h]) => [b, ids.get(h)])))
+  if (goal.branches && refs(player.git.branches, mine) !== refs(target.git.branches, theirs)) {
+    out.push('branches')
+  }
+  if (
+    goal.remoteBranches &&
+    refs(player.git.remoteBranches, mine) !== refs(target.git.remoteBranches, theirs)
+  ) {
+    out.push('remoteBranches')
+  }
+  if (goal.upstreams && sortedJson(player.git.upstreams) !== sortedJson(target.git.upstreams)) {
+    out.push('upstreams')
+  }
   if (goal.head && headKey(player, mine) !== headKey(target, theirs)) out.push('head')
   if (goal.index && sortedJson(player.git.index) !== sortedJson(target.git.index)) {
     out.push('index')
   }
   if (goal.resolved && !isResolved(player)) out.push('resolved')
   return out
+}
+
+/** The server's repositories by shape: URL, branches and the commits they point to. */
+function serverKey(state: RepoState, shapes: Shapes): string {
+  return sortedJson(
+    Object.fromEntries(
+      Object.entries(state.server).map(([url, repo]) => {
+        const ids = shapes.reachable(repo.objects, Object.values(repo.branches))
+        const branches = Object.entries(repo.branches).map(([b, h]) => [b, ids.get(h)])
+        return [url, sortedJson(Object.fromEntries(branches))]
+      }),
+    ),
+  )
+}
+
+/** The goal is met when the player matches any of the level's targets. */
+export function goalMet(
+  goal: GoalSpec,
+  player: RepoState,
+  targets: readonly RepoState[],
+  used: ReadonlySet<string>,
+): boolean {
+  return targets.some((target) => goalMismatches(goal, player, target, used).length === 0)
 }
 
 const MARKER = /^(<{7}|={7}|>{7})( |$)/m
@@ -163,7 +222,7 @@ export function playStep(world: World, step: SetupStep): World {
   return { player: me, kolega: other }
 }
 
-export function startWorld(level: Level): World {
+export function startWorld(level: Pick<Level, 'setup'>): World {
   const { path, worktree, server = [], commands = [] } = level.setup
   let player = createRepo({ path, worktree })
   for (const url of server) player = addServerRepo(player, url)
@@ -176,8 +235,64 @@ export function startState(level: Level): RepoState {
   return startWorld(level).player
 }
 
+/** What the colleague did right after one of the player's commands. */
+export interface MeanwhileResult {
+  world: World
+  /** Indexes of the level's `meanwhile` steps that have run so far. */
+  fired: number[]
+  /** The colleague's events from the steps that ran now; empty when nothing ran. */
+  events: EngineEvent[]
+}
+
+/**
+ * After the player's successful `git <sub>`: run the colleague's `meanwhile`
+ * steps that wait for it and have not run yet.
+ */
+export function meanwhileAfter(
+  level: Level,
+  world: World,
+  fired: readonly number[],
+  sub: string,
+): MeanwhileResult {
+  const out: MeanwhileResult = { world, fired: [...fired], events: [] }
+  for (const [i, step] of (level.meanwhile ?? []).entries()) {
+    if (step.after !== sub || fired.includes(i)) continue
+    for (const kolega of step.kolega) {
+      const { me, other, result } = runAs(out.world.player, out.world.kolega, kolega)
+      if (result.exitCode !== 0) {
+        throw new Error(`level command failed (${result.exitCode}): kolega: ${kolega}`)
+      }
+      out.world = { player: me, kolega: other }
+      out.events.push(...result.events)
+    }
+    out.fired.push(i)
+  }
+  return out
+}
+
+/** Play commands as the player, with the colleague's `meanwhile` steps in between. */
+export function playLevel(level: Level, commands: readonly string[]): World {
+  let world = startWorld(level)
+  let fired: number[] = []
+  for (const command of commands) {
+    const result = run(world.player, command)
+    if (result.exitCode !== 0 && !countsAsMove(result)) {
+      throw new Error(`level command failed (${result.exitCode}): ${command}`)
+    }
+    world = { ...world, player: result.state }
+    const sub = countsAsMove(result) ? gitSubcommand(command) : null
+    if (sub) ({ world, fired } = meanwhileAfter(level, world, fired, sub))
+  }
+  return world
+}
+
+/** Every accepted end state: the solution's first, then the alternatives'. */
+export function targetStates(level: Level): RepoState[] {
+  return [level.solution, ...(level.alternatives ?? [])].map((c) => playLevel(level, c).player)
+}
+
 export function targetState(level: Level): RepoState {
-  return playCommands(startState(level), level.solution)
+  return playLevel(level, level.solution).player
 }
 
 /** `git <sub> ...` -> `sub`; anything else -> null. */
