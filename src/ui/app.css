@@ -785,6 +785,181 @@
   list-style: none;
 }
 
+.depo-code > * + *,
+.depo-pulls > * + *,
+.depo-pull > * + * {
+  margin-top: var(--space-3);
+}
+
+.depo-dialog-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.depo-picker,
+.depo-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.depo-picker .depo-key,
+.depo-field .depo-key {
+  margin: 0;
+}
+
+.depo-picker select,
+.depo-field select,
+.depo-field input {
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-mono);
+}
+
+.depo-field input {
+  flex: 1;
+  font-family: var(--font-sans);
+}
+
+.depo-pulls-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.depo-pulls-head .depo-key {
+  margin: 0;
+}
+
+/* The two branch pickers share a row; title, note and error take their own. */
+.depo-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.depo-form .depo-field-wide,
+.depo-form .depo-note,
+.depo-form .depo-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.depo-form .depo-field-wide input {
+  max-width: 520px;
+}
+
+.depo-pull-list,
+.depo-reviews {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.depo-pull-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.depo-pull-item:hover {
+  border-color: var(--ink-soft);
+}
+
+.depo-pull-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+/* Open is a line still running (green), merged has joined the main line (purple). */
+.depo-state {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.depo-state-open {
+  background: var(--line-2);
+  color: var(--line-2-on);
+}
+
+.depo-state-merged {
+  background: var(--line-4);
+  color: var(--line-4-on);
+}
+
+.depo-review {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--line-2);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.depo-review-changes {
+  border-left-color: var(--line-1);
+}
+
+.depo-review-who {
+  font-weight: 800;
+}
+
+.depo-merge {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--line-2);
+  border-radius: var(--radius);
+}
+
+.depo-merge-conflict,
+.depo-merge-changesRequested {
+  border-left-color: var(--line-1);
+}
+
+.depo-merge-needsReview {
+  border-left-color: var(--line-3);
+}
+
+.depo-merge-merged {
+  border-left-color: var(--line-4);
+}
+
+.depo-error {
+  margin: 0;
+  color: var(--line-1);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
 @media (max-width: 700px) {
   .depo-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -970,6 +1145,15 @@
 
 .btn-primary:hover {
   border-color: var(--ink);
+}
+
+/* Disabled: greyed out and flat, so it never passes for a live button. */
+.btn:disabled,
+.btn-primary:disabled {
+  border-color: var(--rule);
+  background: var(--surface-strong);
+  color: var(--ink-soft);
+  cursor: not-allowed;
 }
 
 /* Narrow screens (portrait tablets): the map sits above the terminal. */

@@ -90,6 +90,7 @@ const KEYS: { [C in ExplanationCode]: TranslationKey & `explain.${C}` } = {
   fetchUpToDate: 'explain.fetchUpToDate',
   pushDone: 'explain.pushDone',
   pushUpToDate: 'explain.pushUpToDate',
+  pushDenied: 'explain.pushDenied',
   pushRejectedFetchFirst: 'explain.pushRejectedFetchFirst',
   pushRejectedNonFastForward: 'explain.pushRejectedNonFastForward',
   pushNoUpstream: 'explain.pushNoUpstream',

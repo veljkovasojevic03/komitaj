@@ -1,7 +1,7 @@
 // Shared start for the remote levels: the colleague publishes the bakery site
 // on the Depo (the game's GitHub), and the player usually has it cloned.
 
-import type { SetupStep } from './types'
+import type { ServerSetup, SetupStep } from './types'
 
 export const DEPO_URL = 'https://depo.komitaj/kifla/pekara.git'
 
@@ -21,8 +21,8 @@ export const publishSite: SetupStep[] = [
 export const clonedSite: SetupStep[] = [...publishSite, `git clone ${DEPO_URL}`]
 
 /** A level's setup with the Depo: the player starts in `/home/ti`, beside the clone. */
-export const depoSetup = (commands: SetupStep[]) => ({
+export const depoSetup = (commands: SetupStep[], server: ServerSetup[] = [DEPO_URL]) => ({
   path: '/home/ti',
-  server: [DEPO_URL],
+  server,
   commands,
 })

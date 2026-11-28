@@ -18,6 +18,9 @@ import { fetchLevel } from './15-fetch'
 import { pull } from './16-pull'
 import { rejected } from './17-rejected'
 import { pushUpstream } from './18-push-upstream'
+import { pullRequest } from './19-pull-request'
+import { prConflict } from './20-pr-conflict'
+import { fork } from './21-fork'
 import type { Level, LevelId } from './types'
 
 export const levels: readonly Level[] = [
@@ -39,6 +42,9 @@ export const levels: readonly Level[] = [
   pull,
   rejected,
   pushUpstream,
+  pullRequest,
+  prConflict,
+  fork,
 ]
 
 export function levelById(id: string): Level | undefined {

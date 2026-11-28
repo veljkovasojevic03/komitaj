@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openDepo } from './steps'
 
 const URL = 'https://depo.komitaj/kifla/pekara.git'
 
@@ -76,4 +77,31 @@ test('the Files and Depo tabs work with the arrow keys', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Depo' })).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('ArrowLeft')
   await expect(files).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a pull request with a conflict cannot be merged until the branch is fixed', async ({
+  page,
+}) => {
+  await page.goto('./#/nivo/pr-conflict')
+  await page.getByRole('button', { name: 'Kreni' }).click()
+  const dialog = await openDepo(page, 'https://depo.komitaj/kifla/pekara.git')
+  await dialog.getByRole('tab', { name: /^Pull request-ovi/ }).click()
+  await dialog.getByRole('button', { name: /^#1 / }).click()
+  await expect(dialog).toContainText('Grana cene ima konflikt sa main')
+  await expect(dialog.getByRole('button', { name: 'Merge pull request' })).toBeDisabled()
+})
+
+test('a push to the colleague repository is denied, and the Depo offers a fork', async ({
+  page,
+}) => {
+  await page.goto('./#/nivo/fork')
+  await page.getByRole('button', { name: 'Kreni' }).click()
+  await type(page, ['git push -u origin pogaca'])
+  const terminal = page.getByRole('region', { name: 'Terminal' })
+  await expect(terminal).toContainText('remote: Permission to kolega/recepti.git denied to ti.')
+  await expect(terminal).toContainText('Napravi svoju kopiju (Fork na Depou)')
+  const dialog = await openDepo(page, 'https://depo.komitaj/kolega/recepti.git')
+  await dialog.getByRole('button', { name: 'Fork' }).click()
+  await expect(dialog.getByRole('heading', { name: 'ti / recepti' })).toBeVisible()
+  await expect(dialog).toContainText('Kopija (fork) repozitorijuma')
 })

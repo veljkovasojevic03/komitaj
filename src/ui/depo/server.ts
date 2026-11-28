@@ -1,7 +1,14 @@
 // Read-side helpers for the Depo panel: which server repository the player works
 // with, and its history and files in the shapes the map and the panel need.
 
-import type { CommitObject, GitRepo, Hash, RepoState, ServerRepo } from '../../engine'
+import {
+  repoName,
+  type CommitObject,
+  type GitRepo,
+  type Hash,
+  type RepoState,
+  type ServerRepo,
+} from '../../engine'
 
 export interface DepoRepo {
   url: string
@@ -13,20 +20,32 @@ export interface DepoRepo {
 
 /** The repository `origin` points at, else the first one on the server; null without a server. */
 export function depoRepo(state: RepoState): DepoRepo | null {
-  const urls = Object.keys(state.server)
+  return depoRepos(state)[0] ?? null
+}
+
+/** Every repository on the server, the one `origin` points at first. */
+export function depoRepos(state: RepoState): DepoRepo[] {
   const origin = state.git?.remotes.origin
-  const url = origin && origin in state.server ? origin : urls[0]
-  if (!url) return null
-  const parts = url
-    .replace(/\.git$/, '')
-    .split('/')
-    .filter(Boolean)
-  return {
-    url,
-    owner: parts[parts.length - 2] ?? '',
-    name: parts[parts.length - 1] ?? url,
-    server: state.server[url],
-  }
+  const urls = Object.keys(state.server).sort((a, b) => (a === origin ? -1 : b === origin ? 1 : 0))
+  return urls.map((url) => ({ url, ...repoName(url), server: state.server[url] }))
+}
+
+/** Where a new pull request from `url` goes: the repository it was forked from, else itself. */
+export function pullBase(state: RepoState, url: string): string {
+  const parent = state.server[url]?.forkOf
+  return parent && parent in state.server ? parent : url
+}
+
+export interface HeadChoice {
+  from: string
+  branch: string
+}
+
+/** Branches a pull request into `base` can come from: its own and those of its forks. */
+export function headChoices(state: RepoState, base: string): HeadChoice[] {
+  return Object.entries(state.server)
+    .filter(([url, repo]) => url === base || repo.forkOf === base)
+    .flatMap(([from, repo]) => sortedBranches(repo).map((branch) => ({ from, branch })))
 }
 
 /** The server repository as a GitRepo, so the commit map can draw it. */

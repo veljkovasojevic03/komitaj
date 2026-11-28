@@ -4,9 +4,12 @@
 import { create } from 'zustand'
 import {
   createRepo,
+  depo,
   run,
   shortHash,
   writeFile,
+  type DepoAction,
+  type DepoError,
   type EngineEvent,
   type OutputLine,
   type RepoState,
@@ -70,6 +73,8 @@ interface GameState {
   editing: string | null
   session: LevelSession | null
   execute: (input: string) => void
+  /** Do an action on the Depo site as the player; returns why it was refused, or null. */
+  depoAction: (action: DepoAction) => DepoError | null
   saveFile: (path: string, content: string) => void
   openEditor: (path: string) => void
   closeEditor: () => void
@@ -95,19 +100,38 @@ let nextId = 1
 /** Free play has no colleague at work; an untouched repo stands in. */
 const alone = (player: RepoState): World => ({ player, kolega: createRepo() })
 
-/** The terminal line about what the colleague just did. */
-function kolegaEntry(events: readonly EngineEvent[]): TerminalEntry {
+/** Events that change what the Depo panel shows. */
+const isDepoEvent = (e: EngineEvent) =>
+  e.type === 'serverBranchMoved' || e.type === 'pullChanged' || e.type === 'forked'
+
+/** What the colleague did, in one sentence: the Depo action first, else the push. */
+function kolegaNote(events: readonly EngineEvent[], state: RepoState): string {
+  for (const e of events) {
+    if (e.type !== 'pullChanged') continue
+    if (e.change === 'merged') return t('terminal.kolegaMerged', { number: e.number })
+    if (e.change === 'opened') return t('terminal.kolegaOpened', { number: e.number })
+    const pr = state.server[e.url]?.pulls?.find((p) => p.number === e.number)
+    const verdict = pr?.reviews[pr.reviews.length - 1]?.verdict
+    return t(verdict === 'approve' ? 'terminal.kolegaApproved' : 'terminal.kolegaChanges', {
+      number: e.number,
+    })
+  }
   const branches = [
     ...new Set(events.flatMap((e) => (e.type === 'serverBranchMoved' ? [e.branch] : []))),
   ]
+  return branches.length
+    ? t('terminal.kolegaPushed', { branches: branches.join(', ') })
+    : t('terminal.kolegaWorked')
+}
+
+/** The terminal line about what the colleague just did. */
+function kolegaEntry(events: readonly EngineEvent[], state: RepoState): TerminalEntry {
   return {
     id: nextId++,
     prompt: '',
     input: '',
     output: [],
-    note: branches.length
-      ? t('terminal.kolegaPushed', { branches: branches.join(', ') })
-      : t('terminal.kolegaWorked'),
+    note: kolegaNote(events, state),
     exitCode: 0,
     kolega: true,
   }
@@ -131,6 +155,26 @@ function fresh(start: World, eventSeq: number) {
 
 export const useGame = create<GameState>((set, get) => {
   /** After any change during play: finish the level once the goal is met. */
+  /**
+   * After a player's step that counts as `trigger` (null when it does not): let
+   * the colleague do the level's next `meanwhile` entry and say so in the terminal.
+   */
+  const meanwhile = (player: RepoState, events: EngineEvent[], trigger: string | null) => {
+    const { session, kolega, fired } = get()
+    const same = { repo: player, kolega, fired, events, entries: [] as TerminalEntry[] }
+    if (!session || !trigger) return same
+    const done = meanwhileAfter(session.level, { player, kolega }, fired, trigger)
+    if (done.fired.length === fired.length) return same
+    return {
+      repo: done.world.player,
+      kolega: done.world.kolega,
+      fired: done.fired,
+      // What the colleague did on the Depo updates its panel like the player's own actions.
+      events: [...events, ...done.events.filter(isDepoEvent)],
+      entries: [kolegaEntry(done.events, done.world.player)],
+    }
+  }
+
   const checkGoal = () => {
     const { session, repo, moves, used } = get()
     if (session?.phase !== 'play') return
@@ -147,7 +191,7 @@ export const useGame = create<GameState>((set, get) => {
     session: null,
 
     execute: (input) => {
-      const { repo, kolega, fired, session, entries, history, eventSeq, moves, used } = get()
+      const { repo, entries, history, eventSeq, moves, used } = get()
       const trimmed = input.trim()
       const result = run(repo, trimmed)
       const cleared = result.events.some((e) => e.type === 'clearTerminal')
@@ -162,26 +206,15 @@ export const useGame = create<GameState>((set, get) => {
       // Moves count successful git commands only: a typo costs no star.
       const counted = countsAsMove(result)
       const sub = counted ? gitSubcommand(trimmed) : null
-      let world: World = { player: result.state, kolega }
-      let events = result.events
-      const added = cleared ? [] : [entry]
-      if (session && sub) {
-        const meanwhile = meanwhileAfter(session.level, world, fired, sub)
-        if (meanwhile.fired.length > fired.length) {
-          world = meanwhile.world
-          added.push(kolegaEntry(meanwhile.events))
-          // A colleague's push updates the Depo panel like the player's own.
-          events = [...events, ...meanwhile.events.filter((e) => e.type === 'serverBranchMoved')]
-          set({ fired: meanwhile.fired })
-        }
-      }
+      const after = meanwhile(result.state, result.events, sub)
       set({
-        repo: world.player,
-        kolega: world.kolega,
-        entries: cleared ? added : [...entries, ...added],
+        repo: after.repo,
+        kolega: after.kolega,
+        fired: after.fired,
+        entries: cleared ? after.entries : [...entries, entry, ...after.entries],
         history:
           trimmed && history[history.length - 1] !== trimmed ? [...history, trimmed] : history,
-        events,
+        events: after.events,
         eventSeq: eventSeq + 1,
         moves: moves + (counted ? 1 : 0),
         used: sub && !used.includes(sub) ? [...used, sub] : used,
@@ -189,6 +222,23 @@ export const useGame = create<GameState>((set, get) => {
       const sound = soundFor(result.events)
       if (sound) playSound(sound)
       checkGoal()
+    },
+
+    depoAction: (action) => {
+      const { repo, entries, eventSeq } = get()
+      const result = depo(repo, action)
+      if (!result.ok) return result.error ?? null
+      const after = meanwhile(result.state, result.events, `depo:${action.type}`)
+      set({
+        repo: after.repo,
+        kolega: after.kolega,
+        fired: after.fired,
+        entries: [...entries, ...after.entries],
+        events: after.events,
+        eventSeq: eventSeq + 1,
+      })
+      checkGoal()
+      return null
     },
 
     saveFile: (path, content) => {

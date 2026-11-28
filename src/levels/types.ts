@@ -2,6 +2,7 @@
 // dictionary under `levels.<id>`, its states are built by running real
 // commands through the engine.
 
+import type { DepoAction, ServerRepo } from '../engine'
 import type { Dictionary } from '../i18n'
 
 export type LevelId = keyof Dictionary['levels']
@@ -33,19 +34,29 @@ export interface GoalSpec {
   server?: boolean
   /** Which local branches track which remote branches. */
   upstreams?: boolean
+  /** Pull requests on the Depo: branches, author and whether they are merged. */
+  pulls?: boolean
 }
 
-/** A setup step: a command for the player, or one the colleague runs in their own folder. */
-export type SetupStep = string | { kolega: string }
+/** One thing the player (or the colleague) does: a terminal command or an action on the Depo. */
+export type Step = string | DepoAction
+
+/** A setup step: one of the player's, or one the colleague does in their own folder. */
+export type SetupStep = Step | { kolega: Step }
 
 /**
- * Colleague commands that run once, while the level is played: right after the
- * player's first successful `git <after>` (for example a push while the player works).
+ * Colleague steps that run once, while the level is played: right after the
+ * player's first successful `git <after>` (for example a push while the player
+ * works), or a Depo action as `depo:<type>` (e.g. `depo:openPull`). The entries
+ * run in order: one waits until the ones before it have run.
  */
 export interface Meanwhile {
   after: string
-  kolega: string[]
+  kolega: Step[]
 }
+
+/** An empty repository on the Depo, by URL, with its rules. */
+export type ServerSetup = string | ({ url: string } & Pick<ServerRepo, 'writers' | 'requireReview'>)
 
 export interface Level {
   id: LevelId
@@ -54,18 +65,18 @@ export interface Level {
     /** Folder the player starts in (default `/home/ti/pekara`); `/home/ti` for a clone. */
     path?: string
     worktree?: Record<string, string>
-    /** Empty repositories created on the server (Depo) first, by URL. */
-    server?: string[]
+    /** Empty repositories created on the server (Depo) first. */
+    server?: ServerSetup[]
     /** Run through the engine in order; each must succeed. */
     commands?: SetupStep[]
   }
   /** What the colleague does during the level; part of the target too. */
   meanwhile?: Meanwhile[]
   goal: GoalSpec
-  /** Commands that solve the level; shown by hint 3 and used by the tests. */
-  solution: string[]
+  /** Steps that solve the level; shown by hint 3 and used by the tests. */
+  solution: Step[]
   /** Other ways to solve it (e.g. pull with merge or rebase); each gives an accepted target. */
-  alternatives?: string[][]
+  alternatives?: Step[][]
   /** Git commands for 3 stars (defaults to the git commands in `solution`). */
   optimalMoves?: number
   /** Git commands for 2 stars (defaults to optimal + 2). */

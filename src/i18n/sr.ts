@@ -229,6 +229,11 @@ export const sr = {
     kolegaPushed:
       'U međuvremenu: Kolega šalje svoje commit-ove na Depo ({branches}). Tvoj računar za to ne zna dok ne pita Depo.',
     kolegaWorked: 'U međuvremenu: Kolega radi na svom računaru.',
+    kolegaOpened: 'U međuvremenu: Kolega otvara pull request #{number} na Depou.',
+    kolegaChanges:
+      'Kolega pregleda pull request #{number} i traži izmene. Komentar je na Depou (Proširi).',
+    kolegaApproved: 'Kolega pregleda pull request #{number} i odobrava ga (approve).',
+    kolegaMerged: 'Kolega spaja pull request #{number} dugmetom Merge na Depou.',
   },
   files: {
     label: 'Fajlovi',
@@ -256,6 +261,59 @@ export const sr = {
     default: 'glavna',
     files: 'Fajlovi na grani {branch}',
     history: 'Istorija ({count})',
+    repo: 'Repozitorijum:',
+    openPulls: 'Otvoreni pull request-ovi:',
+    sections: 'Delovi Depoa',
+    code: 'Kod',
+    pulls: 'Pull request-ovi ({count})',
+    fork: 'Fork',
+    forkOf: 'Kopija (fork) repozitorijuma {url}',
+    pullsIn: 'Pull request-ovi u {repo}',
+    newPull: 'Novi pull request',
+    allPulls: 'Svi pull request-ovi',
+    noPulls: 'Još nema pull request-ova.',
+    fromBranch: 'Iz grane',
+    intoBranch: 'U granu',
+    pullTitle: 'Naslov',
+    newPullHelp:
+      'Pull request je molba timu: „pogledajte ovu granu i spojite je“. Grana mora prvo da bude na Depou (git push).',
+    createPull: 'Napravi pull request',
+    wantsToMerge: '{author} želi da spoji {head} u {base}.',
+    pullCommits: 'Commit-ovi ({count})',
+    reviews: 'Pregledi',
+    merge: 'Merge pull request',
+    ownerMerges: 'Spaja vlasnik repozitorijuma ({owner}).',
+    state: {
+      open: 'otvoren',
+      merged: 'spojen',
+    },
+    verdict: {
+      approve: 'odobrava',
+      changes: 'traži izmene',
+    },
+    status: {
+      mergeable: 'Nema konflikata: {head} može da se spoji u {base}.',
+      conflict:
+        'Grana {head} ima konflikt sa {base}, pa dugme Merge ne radi. Reši ga na svom računaru: spoji {base} u svoju granu, reši konflikt i pošalji push.',
+      needsReview: 'Pre spajanja je potreban pregled: bar jedno odobrenje (approve).',
+      changesRequested:
+        'Pregled traži izmene. Popravi ih na grani {head} i pošalji push; pull request se sam ažurira.',
+      merged: 'Spojen u {base}. Na svom računaru ga dovuci sa git pull.',
+    },
+    errors: {
+      noRepo: 'Taj repozitorijum ne postoji na Depou.',
+      noBranch: 'Grana nije na Depou. Prvo je pošalji sa git push.',
+      nothingToCompare:
+        'Nema šta da se spoji: grana nema nijedan commit koji nije već u ciljnoj grani.',
+      alreadyOpen: 'Za ovu granu već postoji otvoren pull request.',
+      noPull: 'Taj pull request ne postoji.',
+      notOpen: 'Pull request je već spojen.',
+      conflict: 'Ima konflikt: reši ga na svom računaru, pa pošalji push.',
+      needsReview: 'Još nema odobrenja, ili pregled traži izmene.',
+      notAllowed: 'Samo vlasnik repozitorijuma može da spoji pull request.',
+      ownRepo: 'Ovo je već tvoj repozitorijum; fork pravi kopiju tuđeg.',
+      forkExists: 'Kopija (fork) već postoji.',
+    },
   },
   editor: {
     label: 'Izmena fajla {file}',
@@ -306,6 +364,7 @@ export const sr = {
     goalTitle: 'Cilj',
     goalOpen: 'Uvećaj ciljnu mapu',
     goalDialog: 'Ovako treba da izgleda na kraju',
+    goalOnDepo: 'Na Depou, u {repo}:',
     goalNoRepo: 'Na kraju: repozitorijum bez commit-ova, na grani main.',
     close: 'Zatvori',
     hint: 'Savet',
@@ -313,7 +372,13 @@ export const sr = {
     hintStep: 'Savet {n} od 3',
     hintCap2: 'Ovaj savet spušta maksimum na 2 zvezdice.',
     hintCap1: 'Ovaj savet otkriva rešenje i spušta maksimum na 1 zvezdicu.',
-    hintSolution: 'Otkucaj redom (poruke commit-ova možeš da promeniš):',
+    hintSolution: 'Uradi redom (poruke commit-ova možeš da promeniš):',
+    depoStep: {
+      openPull: '[Depo] Proširi → Pull request-ovi → Novi pull request: iz {head} u {base}',
+      mergePull: '[Depo] Proširi → Pull request-ovi → #{number} → Merge pull request',
+      fork: '[Depo] Proširi → Fork ({repo})',
+      review: '[Depo] pregled pull request-a #{number}',
+    },
     moves: 'Potezi: {count}',
     movesGoal: 'Potezi: {count} / {optimal}',
     movesHelp: 'Broje se samo uspešne git komande. Za 3 zvezdice: najviše {optimal}.',
@@ -674,6 +739,69 @@ export const sr = {
       realCode:
         "$ git push\nfatal: The current branch akcija has no upstream branch.\nTo push the current branch and set the remote as upstream, use\n\n    git push --set-upstream origin akcija\n\n...\n$ git push -u origin akcija\nTo https://github.com/vesna/pekara.git\n * [new branch]      akcija -> akcija\nbranch 'akcija' set up to track 'origin/akcija'.",
     },
+    'pull-request': {
+      title: 'Molba za spajanje',
+      summary: 'pull request, pregled, Merge',
+      story:
+        'Akcija je spremna na grani akcija, i grana je već na Depou. Vesna je podesila Depo tako da u main ništa ne ulazi bez pregleda: neko iz tima mora da pogleda i odobri.',
+      concept:
+        'Pull request (kraće PR) je molba na Depou: „spojite moju granu u main“. Na njemu tim vidi commit-ove, piše komentare i daje pregled (review): odobrava (approve) ili traži izmene. Dok PR čeka, grana može da raste: svaki novi push se odmah vidi u PR-u. Kad je odobren, dugme Merge na Depou pravi merge commit u main. Na tvom računaru se main pomera tek posle `git pull`.',
+      analogy:
+        'Kao predlog nove linije: nacrt ide komisiji, komisija traži doradu, ti je doradiš, i tek kad komisija potpiše, linija ulazi u red vožnje.',
+      task: 'Na Depou (Proširi, pa Pull request-ovi) otvori pull request iz grane akcija u main. Uradi ono što kolega traži u pregledu i pošalji push. Kad stigne odobrenje, spoji PR dugmetom Merge. Na kraju pređi na main i dovuci spajanje sa `git pull`.',
+      hint1:
+        'Pull request se pravi na sajtu, ne u terminalu. Izmene posle pregleda idu na istu granu akcija: commit i push, a PR se sam ažurira.',
+      hint2:
+        'Novi pull request iz akcija u main. Kolega traži red `Važi do nedelje` u akcija.txt: `echo "Važi do nedelje" >> akcija.txt`, `git commit -am "Rok akcije"`, `git push`. Posle odobrenja Merge, pa `git switch main` i `git pull`.',
+      review1: 'Lepo! Samo dopiši do kada akcija važi: red „Važi do nedelje“ u akcija.txt.',
+      review2: 'Sad je sve tu. Odobravam.',
+      learned:
+        'Pull request je molba da se grana spoji, uz pregled i komentare.\nPregled (review) odobrava ili traži izmene; izmene se šalju običnim push-om na istu granu.\nDugme Merge na Depou pravi merge commit u main.\nTvoj main se pomera tek posle `git pull`.',
+      real: 'Na GitHub-u isto: dugme „Compare & pull request“, kartica „Files changed“ za pregled i zeleno dugme „Merge pull request“. Git na računaru za pull request ne zna; on vidi samo grane, push i pull.',
+      realCode:
+        "$ git commit -am \"Rok akcije\"\n[akcija e61e6cf] Rok akcije\n 1 file changed, 1 insertion(+)\n$ git push\nTo https://github.com/vesna/pekara.git\n   82c7fbe..e61e6cf  akcija -> akcija\n$ git switch main\nSwitched to branch 'main'\nYour branch is up to date with 'origin/main'.\n$ git pull\nFrom https://github.com/vesna/pekara\n   1d2b837..445f08c  main       -> origin/main\nUpdating 1d2b837..445f08c\nFast-forward\n akcija.txt | 2 ++\n 1 file changed, 2 insertions(+)\n create mode 100644 akcija.txt",
+    },
+    'pr-conflict': {
+      title: 'Konflikt u pull request-u',
+      summary: 'pull request sa konfliktom',
+      story:
+        'Tvoj pull request podiže cenu kifle na 70. U međuvremenu je kolega na main postavio 65, pa Depo javlja konflikt i dugme Merge ne radi.',
+      concept:
+        'Depo ne može sam da reši konflikt, jer ne zna koja cena je tačna. Konflikt se rešava na tvom računaru, na grani pull request-a: preuzmi novi main (`git fetch`), spoji ga u svoju granu (`git merge origin/main`), reši konflikt kao i do sada i pošalji granu (`git push`). PR se ažurira i dugme Merge proradi.',
+      analogy:
+        'Kao kad u depo stignu dva nacrta iste stanice: ne ucrtava se nijedan dok ih autor ne uskladi u jedan.',
+      task: 'Otvori pull request na Depou i pogledaj zašto Merge ne radi. Zatim na grani cene spoji najnoviji main, reši konflikt u cene.txt (cena ostaje 70), napravi commit i push, pa spoji PR dugmetom Merge.',
+      hint1:
+        'Konflikt se rešava na grani iz pull request-a: na nju treba spojiti najnoviji main sa Depoa.',
+      hint2:
+        '`git fetch`, `git merge origin/main`, izmeni cene.txt (ostavi `kifla 70`, bez markera), `git add cene.txt`, `git commit -m "Spojen main"`, `git push`, pa Merge na Depou.',
+      learned:
+        'Kad pull request ima konflikt, Depo ne može da ga spoji.\nKonflikt se rešava lokalno: spoji najnoviji main u svoju granu, reši konflikt, pa push.\nPull request prati granu, pa se posle push-a sam ažurira.',
+      real: 'Na GitHub-u piše „This branch has conflicts that must be resolved“. Za lake konflikte postoji i dugme „Resolve conflicts“ u pregledaču, ali postupak na računaru radi uvek.',
+      realCode:
+        '$ git fetch\nFrom https://github.com/vesna/pekara\n   445f08c..a34fec1  main       -> origin/main\n$ git merge origin/main\nAuto-merging cene.txt\nCONFLICT (content): Merge conflict in cene.txt\nAutomatic merge failed; fix conflicts and then commit the result.\n$ git add cene.txt\n$ git commit -m "Spojen main, kifla 70"\n[cene 0237aa3] Spojen main, kifla 70\n$ git push\nTo https://github.com/vesna/pekara.git\n   4f83e5c..0237aa3  cene -> cene',
+    },
+    fork: {
+      title: 'Tuđi repozitorijum',
+      summary: 'fork, git remote add',
+      story:
+        'Kolega ima i svoj sajt sa receptima na Depou. Recept za pogaču je spreman na tvojoj grani pogaca, ali repozitorijum pripada kolegi: možeš da ga kloniraš, ali ne i da u njega pišeš.',
+      concept:
+        'Fork je tvoja kopija tuđeg repozitorijuma na Depou, i u nju smeš da šalješ push. Na računaru je dodaješ kao novu vezu: `git remote add moj adresa`, a origin i dalje pokazuje na original. Granu pošalješ u svoj fork, pa otvoriš pull request iz fork-a u original. Vlasnik odlučuje da li će ga spojiti.',
+      analogy:
+        'Kao kad ne smeš da crtaš po tuđoj mapi: napraviš svoju kopiju, ucrtaš predlog i pošalješ ga vlasniku.',
+      task: 'Probaj `git push -u origin pogaca` i pogledaj šta Depo kaže. Zatim na Depou (Proširi) napravi Fork, dodaj ga kao remote `moj` (adresa: https://depo.komitaj/ti/recepti.git), pošalji granu sa `git push -u moj pogaca` i otvori pull request iz ti:pogaca u main koleginog repozitorijuma.',
+      hint1:
+        'Fork je dugme na Depou. Posle toga tvoj računar treba da zna adresu fork-a: to je nova veza (remote) pored origin.',
+      hint2:
+        'Fork na Depou, `git remote add moj https://depo.komitaj/ti/recepti.git`, `git push -u moj pogaca`, pa Novi pull request iz `ti:pogaca` u `main`.',
+      review: 'Hvala na receptu! Spajam.',
+      learned:
+        'Na tuđi repozitorijum ne možeš da pošalješ push (Permission denied, greška 403).\nFork je tvoja kopija na serveru, i u nju smeš da pišeš.\n`git remote add ime adresa` dodaje novu vezu pored origin.\nPull request iz fork-a ide u original, a spaja ga vlasnik.',
+      real: 'Na GitHub-u isto: dugme Fork gore desno, pa „Contribute“ i „Open pull request“. Adresa fork-a ima tvoje korisničko ime umesto vlasnikovog.',
+      realCode:
+        "$ git push -u origin pogaca\nremote: Permission to kolega/recepti.git denied to ti.\nfatal: unable to access 'https://github.com/kolega/recepti.git/': The requested URL returned error: 403\n$ git remote add moj https://github.com/ti/recepti.git\n$ git push -u moj pogaca\nTo https://github.com/ti/recepti.git\n * [new branch]      pogaca -> pogaca\nbranch 'pogaca' set up to track 'moj/pogaca'.",
+    },
   },
   explain: {
     notARepo: 'Ovaj folder još nije git repozitorijum. Prvo otkucaj git init.',
@@ -795,6 +923,8 @@ export const sr = {
     pushDone:
       'Commit-ovi su poslati na {remote}: grana {branch} na Depou sada pokazuje isto što i tvoja.',
     pushUpToDate: 'Depo već ima sve što i ti. Nema šta da se pošalje.',
+    pushDenied:
+      'Depo odbija push: repozitorijum pripada korisniku {owner}, a ti nemaš pravo da u njega pišeš. Napravi svoju kopiju (Fork na Depou) i pošalji tamo.',
     pushRejectedFetchFirst:
       'Push je odbijen: na Depou je grana {branch} dobila commit-ove koje ti nemaš (verovatno od kolege). Prvo ih preuzmi sa git pull, pa ponovo git push.',
     pushRejectedNonFastForward:

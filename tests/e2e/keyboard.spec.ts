@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { repoName } from '../../src/engine'
 import { levels } from '../../src/levels'
+import type { Step } from '../../src/levels/types'
 
 /** Press Tab until the element with this accessible name has focus. */
 async function tabTo(page: Page, name: string | RegExp, max = 40) {
@@ -25,11 +27,93 @@ async function typeCommand(page: Page, command: string) {
   await page.keyboard.press('Enter')
 }
 
+/** Name of the focused element, as `tabTo` reads it. */
+async function focusedName(page: Page): Promise<string> {
+  return String(
+    await page.evaluate(`(() => {
+      const el = document.activeElement
+      if (!el || el === document.body) return ''
+      return el.getAttribute('aria-label') ?? el.labels?.[0]?.innerText ?? el.innerText ?? ''
+    })()`),
+  ).trim()
+}
+
+/** In the focused <select>, move with the arrow keys to the option with this text. */
+async function chooseWithArrows(page: Page, option: string) {
+  const current = async () =>
+    String(await page.evaluate(`document.activeElement.selectedOptions[0]?.textContent ?? ''`))
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    for (let i = 0; i < 10 && (await current()) !== option; i++) await page.keyboard.press(key)
+  }
+  expect(await current()).toBe(option)
+}
+
+/** A Depo action with the keyboard: the Depo tab, "Proširi", then the site's own controls. */
+async function depoStep(page: Page, step: Exclude<Step, string>) {
+  await tabTo(page, /^(Fajlovi|Depo)$/)
+  if ((await focusedName(page)) === 'Fajlovi') await page.keyboard.press('ArrowRight')
+  await tabTo(page, 'Proširi')
+  await page.keyboard.press('Enter')
+  const label = (url: string) => `${repoName(url).owner}/${repoName(url).name}`
+  const repo = step.type === 'openPull' ? (step.from ?? step.url) : step.url
+  if (await page.getByRole('dialog').getByLabel('Repozitorijum:').count()) {
+    await tabTo(page, /^Repozitorijum:/)
+    await chooseWithArrows(page, label(repo))
+  }
+  if (step.type === 'fork') {
+    await tabTo(page, 'Fork')
+    await page.keyboard.press('Enter')
+  } else {
+    await tabTo(page, /^Pull request-ovi/)
+    await page.keyboard.press('Enter')
+  }
+  if (step.type === 'openPull') {
+    await tabTo(page, 'Novi pull request')
+    await page.keyboard.press('Enter')
+    const head =
+      step.from && step.from !== step.url ? `${repoName(step.from).owner}:${step.head}` : step.head
+    await tabTo(page, /^Iz grane/)
+    await chooseWithArrows(page, head)
+    await tabTo(page, /^U granu/)
+    await chooseWithArrows(page, step.base)
+    await tabTo(page, /^Naslov/)
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.type(step.title)
+    await page.keyboard.press('Enter')
+    // The pull request opens, unless the colleague merges it at once and the level is solved.
+    await expect(
+      page
+        .getByRole('heading', { name: new RegExp(`^#[0-9]+ ${step.title}`) })
+        .or(page.getByRole('heading', { name: 'Nivo rešen!' })),
+    ).toBeVisible()
+  }
+  if (step.type === 'mergePull') {
+    // The dialog may still show a pull request from before; go back to the list.
+    if (await page.getByRole('button', { name: 'Svi pull request-ovi' }).count()) {
+      await tabTo(page, 'Svi pull request-ovi')
+      await page.keyboard.press('Enter')
+    }
+    await tabTo(page, new RegExp(`^#${step.number}[\\s]`))
+    await page.keyboard.press('Enter')
+    await tabTo(page, 'Merge pull request')
+    await page.keyboard.press('Enter')
+  }
+  // A step that finishes the level replaces the side column, Depo dialog included.
+  if (await page.getByRole('heading', { name: 'Nivo rešen!' }).count()) return
+  await page.keyboard.press('Escape')
+  await tabTo(page, 'Komanda')
+}
+
+async function playStep(page: Page, step: Step) {
+  if (typeof step === 'string') await typeCommand(page, step)
+  else await depoStep(page, step)
+}
+
 test('the whole game can be finished with the keyboard only', async ({ page, browserName }) => {
   // Safari's default Tab skips links (a user setting turns it on), and Playwright's WebKit
   // on Windows offers no key that reaches them. Buttons and inputs work, see the next test.
   test.skip(browserName === 'webkit', 'WebKit Tab skips links by default')
-  test.setTimeout(120_000)
+  test.setTimeout(240_000)
   await page.goto('./')
   await tabTo(page, 'Počni od prvog nivoa')
   await page.keyboard.press('Enter')
@@ -52,7 +136,7 @@ test('the whole game can be finished with the keyboard only', async ({ page, bro
       await typeCommand(page, 'git add cene.txt')
       await typeCommand(page, 'git commit -m "Kifla 60"')
     } else {
-      for (const command of level.solution) await typeCommand(page, command)
+      for (const step of level.solution) await playStep(page, step)
     }
 
     await expect(page.getByRole('heading', { name: 'Nivo rešen!' })).toBeVisible()

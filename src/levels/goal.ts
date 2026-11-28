@@ -8,7 +8,7 @@ import {
   headCommit,
   parseCommand,
   run,
-  runAs,
+  depo,
   type CommandResult,
   type EngineEvent,
   type GitObject,
@@ -16,7 +16,7 @@ import {
   type Identity,
   type RepoState,
 } from '../engine'
-import type { GoalSpec, Level, SetupStep } from './types'
+import type { GoalSpec, Level, SetupStep, Step } from './types'
 
 export type GoalAspect =
   | 'repo'
@@ -30,6 +30,7 @@ export type GoalAspect =
   | 'remoteBranches'
   | 'server'
   | 'upstreams'
+  | 'pulls'
 
 /**
  * Gives every commit a canonical id from its shape: its parents' ids in order
@@ -102,6 +103,7 @@ export function goalMismatches(
     const shapes = new Shapes(false)
     if (serverKey(player, shapes) !== serverKey(target, shapes)) out.push('server')
   }
+  if (goal.pulls && pullsKey(player) !== pullsKey(target)) out.push('pulls')
   if (!target.git) return out
   if (!player.git) return ['repo', ...out]
 
@@ -142,6 +144,18 @@ function serverKey(state: RepoState, shapes: Shapes): string {
         const branches = Object.entries(repo.branches).map(([b, h]) => [b, ids.get(h)])
         return [url, sortedJson(Object.fromEntries(branches))]
       }),
+    ),
+  )
+}
+
+/** Pull requests on every server repository: who asked to merge what, and whether it is merged. */
+function pullsKey(state: RepoState): string {
+  return sortedJson(
+    Object.fromEntries(
+      Object.entries(state.server).map(([url, repo]) => [
+        url,
+        (repo.pulls ?? []).map((p) => [p.number, p.from, p.head, p.base, p.author, p.state]),
+      ]),
     ),
   )
 }
@@ -212,20 +226,68 @@ export interface World {
   kolega: RepoState
 }
 
+export interface StepResult {
+  state: RepoState
+  ok: boolean
+  /** What the step counts as for `meanwhile` (`commit`, `depo:openPull`); null when it does not. */
+  trigger: string | null
+  events: EngineEvent[]
+}
+
+/** Do one step: run a terminal command, or a Depo action as the state's identity. */
+export function doStep(state: RepoState, step: Step): StepResult {
+  if (typeof step === 'string') {
+    const result = run(state, step)
+    const counted = countsAsMove(result)
+    return {
+      state: result.state,
+      ok: result.exitCode === 0 || counted,
+      trigger: counted ? gitSubcommand(step) : null,
+      events: result.events,
+    }
+  }
+  const result = depo(state, step)
+  return {
+    state: result.state,
+    ok: result.ok,
+    trigger: result.ok ? `depo:${step.type}` : null,
+    events: result.events,
+  }
+}
+
+const describeStep = (step: Step) => (typeof step === 'string' ? step : `depo:${step.type}`)
+
+function playerStep(world: World, step: Step): World {
+  const result = doStep(world.player, step)
+  if (!result.ok) throw new Error(`level step failed: ${describeStep(step)}`)
+  return { ...world, player: result.state }
+}
+
+/** The colleague does a step in their own folder, on the server shared with the player. */
+function kolegaStep(world: World, step: Step): { world: World; events: EngineEvent[] } {
+  const clock = Math.max(world.player.clock, world.kolega.clock)
+  const result = doStep({ ...world.kolega, server: world.player.server, clock }, step)
+  if (!result.ok) throw new Error(`level step failed: kolega: ${describeStep(step)}`)
+  const them = result.state
+  return {
+    world: { player: { ...world.player, server: them.server, clock: them.clock }, kolega: them },
+    events: result.events,
+  }
+}
+
 /** Run one setup step as the player or the colleague; a failing one is a bug in the level data. */
 export function playStep(world: World, step: SetupStep): World {
-  if (typeof step === 'string') return { ...world, player: playCommands(world.player, [step]) }
-  const { me, other, result } = runAs(world.player, world.kolega, step.kolega)
-  if (result.exitCode !== 0 && !countsAsMove(result)) {
-    throw new Error(`level command failed (${result.exitCode}): kolega: ${step.kolega}`)
-  }
-  return { player: me, kolega: other }
+  if (typeof step === 'object' && 'kolega' in step) return kolegaStep(world, step.kolega).world
+  return playerStep(world, step)
 }
 
 export function startWorld(level: Pick<Level, 'setup'>): World {
   const { path, worktree, server = [], commands = [] } = level.setup
   let player = createRepo({ path, worktree })
-  for (const url of server) player = addServerRepo(player, url)
+  for (const repo of server) {
+    const { url, ...rules } = typeof repo === 'string' ? { url: repo } : repo
+    player = addServerRepo(player, url, rules)
+  }
   let world: World = { player, kolega: createRepo({ path: '/home/kolega', identity: KOLEGA }) }
   for (const step of commands) world = playStep(world, step)
   return world
@@ -235,53 +297,47 @@ export function startState(level: Level): RepoState {
   return startWorld(level).player
 }
 
-/** What the colleague did right after one of the player's commands. */
+/** What the colleague did right after one of the player's steps. */
 export interface MeanwhileResult {
   world: World
-  /** Indexes of the level's `meanwhile` steps that have run so far. */
+  /** Indexes of the level's `meanwhile` entries that have run so far. */
   fired: number[]
-  /** The colleague's events from the steps that ran now; empty when nothing ran. */
+  /** The colleague's events from the entry that ran now; empty when nothing ran. */
   events: EngineEvent[]
 }
 
 /**
- * After the player's successful `git <sub>`: run the colleague's `meanwhile`
- * steps that wait for it and have not run yet.
+ * After a player's step that counts as `trigger`: run the next `meanwhile`
+ * entry if it waits for that. Entries run in order, one per step.
  */
 export function meanwhileAfter(
   level: Level,
   world: World,
   fired: readonly number[],
-  sub: string,
+  trigger: string,
 ): MeanwhileResult {
   const out: MeanwhileResult = { world, fired: [...fired], events: [] }
-  for (const [i, step] of (level.meanwhile ?? []).entries()) {
-    if (step.after !== sub || fired.includes(i)) continue
-    for (const kolega of step.kolega) {
-      const { me, other, result } = runAs(out.world.player, out.world.kolega, kolega)
-      if (result.exitCode !== 0) {
-        throw new Error(`level command failed (${result.exitCode}): kolega: ${kolega}`)
-      }
-      out.world = { player: me, kolega: other }
-      out.events.push(...result.events)
-    }
-    out.fired.push(i)
+  const steps = level.meanwhile ?? []
+  const next = steps.findIndex((_, i) => !fired.includes(i))
+  if (next < 0 || steps[next].after !== trigger) return out
+  for (const step of steps[next].kolega) {
+    const done = kolegaStep(out.world, step)
+    out.world = done.world
+    out.events.push(...done.events)
   }
+  out.fired.push(next)
   return out
 }
 
-/** Play commands as the player, with the colleague's `meanwhile` steps in between. */
-export function playLevel(level: Level, commands: readonly string[]): World {
+/** Play steps as the player, with the colleague's `meanwhile` entries in between. */
+export function playLevel(level: Level, steps: readonly Step[]): World {
   let world = startWorld(level)
   let fired: number[] = []
-  for (const command of commands) {
-    const result = run(world.player, command)
-    if (result.exitCode !== 0 && !countsAsMove(result)) {
-      throw new Error(`level command failed (${result.exitCode}): ${command}`)
-    }
+  for (const step of steps) {
+    const result = doStep(world.player, step)
+    if (!result.ok) throw new Error(`level step failed: ${describeStep(step)}`)
     world = { ...world, player: result.state }
-    const sub = countsAsMove(result) ? gitSubcommand(command) : null
-    if (sub) ({ world, fired } = meanwhileAfter(level, world, fired, sub))
+    if (result.trigger) ({ world, fired } = meanwhileAfter(level, world, fired, result.trigger))
   }
   return world
 }
@@ -295,14 +351,14 @@ export function targetState(level: Level): RepoState {
   return playLevel(level, level.solution).player
 }
 
-/** `git <sub> ...` -> `sub`; anything else -> null. */
-export function gitSubcommand(input: string): string | null {
+/** `git <sub> ...` -> `sub`; anything else (a Depo action too) -> null. */
+export function gitSubcommand(input: Step): string | null {
+  if (typeof input !== 'string') return null
   const parsed = parseCommand(input.trim())
   if (!parsed.ok) return null
   const [command, sub] = parsed.command.argv
   return command === 'git' && sub ? sub : null
 }
-
 export function solutionMoves(level: Level): number {
   return level.solution.filter((c) => gitSubcommand(c) !== null).length
 }

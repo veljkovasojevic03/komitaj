@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { RepoState } from '../../engine'
 import { t } from '../../i18n'
 import { DepoPanel } from '../depo/Depo'
-import { depoRepo } from '../depo/server'
+import { depoRepos } from '../depo/server'
 import { useGame } from '../store'
 import { fileStates } from './fileStates'
 
@@ -49,9 +49,12 @@ export function FilePanel() {
   const repo = useGame((s) => s.repo)
   const openEditor = useGame((s) => s.openEditor)
   const events = useGame((s) => s.events)
-  const depo = useMemo(() => depoRepo(repo), [repo])
+  const repos = useMemo(() => depoRepos(repo), [repo])
   const [tab, setTab] = useState<Tab>('files')
-  const pushed = events.some((e) => e.type === 'serverBranchMoved')
+  // A push, a pull request or a fork (the player's or the colleague's) shows the Depo.
+  const pushed = events.some(
+    (e) => e.type === 'serverBranchMoved' || e.type === 'pullChanged' || e.type === 'forked',
+  )
   const [seenEvents, setSeenEvents] = useState(events)
   if (seenEvents !== events) {
     // Adjusting state while rendering: React's pattern for reacting to a prop change.
@@ -59,7 +62,7 @@ export function FilePanel() {
     if (pushed) setTab('depo')
   }
 
-  if (!depo) {
+  if (repos.length === 0) {
     return (
       <section className="files" aria-label={t('files.label')}>
         <h2 className="files-title">{t('files.label')}</h2>
@@ -105,7 +108,7 @@ export function FilePanel() {
         {current === 'files' ? (
           <FileChips repo={repo} onOpen={openEditor} />
         ) : (
-          <DepoPanel depo={depo} />
+          <DepoPanel repos={repos} />
         )}
       </div>
     </section>

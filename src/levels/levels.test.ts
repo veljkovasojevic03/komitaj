@@ -3,6 +3,7 @@ import { createRepo, run } from '../engine'
 import { t } from '../i18n'
 import {
   countsAsMove,
+  doStep,
   gitSubcommand,
   goalMet,
   goalMismatches,
@@ -202,23 +203,23 @@ describe('starsFor', () => {
 })
 
 /** Play a level like the game does: count successful git commands, let the colleague work. */
-function solve(level: Level, commands = level.solution) {
+function solve(level: Level, steps = level.solution) {
   let world = startWorld(level)
   let fired: number[] = []
   const used = new Set<string>()
   let moves = 0
-  for (const command of commands) {
-    const result = run(world.player, command)
+  for (const step of steps) {
+    const result = doStep(world.player, step)
     // Every step works; a merge that stops on a conflict is a planned step.
-    expect(result.exitCode === 0 || countsAsMove(result), command).toBe(true)
+    expect(result.ok, JSON.stringify(step)).toBe(true)
     world = { ...world, player: result.state }
-    if (result.isGit) {
-      expect(countsAsMove(result), command).toBe(true)
+    const sub = gitSubcommand(step)
+    if (sub) {
+      expect(result.trigger, JSON.stringify(step)).toBe(sub)
       moves++
-      const sub = gitSubcommand(command)!
       used.add(sub)
-      ;({ world, fired } = meanwhileAfter(level, world, fired, sub))
     }
+    if (result.trigger) ({ world, fired } = meanwhileAfter(level, world, fired, result.trigger))
   }
   expect(fired.length, 'every meanwhile step ran').toBe(level.meanwhile?.length ?? 0)
   return { state: world.player, used, moves }

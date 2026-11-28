@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { t } from '../../i18n'
+import { repoName } from '../../engine'
 import { levelById, levelNumber, levels, type Level } from '../../levels'
+import type { Step } from '../../levels/types'
 import { isResolved, optimalMoves } from '../../levels/goal'
 import { FileEditor } from '../files/FileEditor'
 import { FilePanel } from '../files/FilePanel'
@@ -45,6 +47,27 @@ function Intro({ level }: { level: Level }) {
   )
 }
 
+/** A solution step as hint 3 shows it: the command, or where to click on the Depo. */
+function stepText(step: Step): string {
+  if (typeof step === 'string') return step
+  const repo = (url: string) => `${repoName(url).owner}/${repoName(url).name}`
+  switch (step.type) {
+    case 'openPull': {
+      const head =
+        step.from && step.from !== step.url
+          ? `${repoName(step.from).owner}:${step.head}`
+          : step.head
+      return t('level.depoStep.openPull', { head, base: step.base })
+    }
+    case 'mergePull':
+      return t('level.depoStep.mergePull', { number: step.number })
+    case 'fork':
+      return t('level.depoStep.fork', { repo: repo(step.url) })
+    case 'review':
+      return t('level.depoStep.review', { number: step.number })
+  }
+}
+
 function Hints({ session }: { session: LevelSession }) {
   const takeHint = useGame((s) => s.takeHint)
   const { level, hints } = session
@@ -64,7 +87,7 @@ function Hints({ session }: { session: LevelSession }) {
             <li className="hint">
               <span className="hint-step">{t('level.hintStep', { n: 3 })}</span>
               {t('level.hintSolution')}
-              <pre className="hint-solution">{level.solution.join('\n')}</pre>
+              <pre className="hint-solution">{level.solution.map(stepText).join('\n')}</pre>
             </li>
           )}
         </ol>

@@ -1,13 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { levels } from '../../src/levels'
-
-async function type(page: Page, commands: readonly string[]) {
-  const input = page.getByLabel('Komanda')
-  for (const command of commands) {
-    await input.fill(command)
-    await input.press('Enter')
-  }
-}
+import { playSteps as type } from './steps'
 
 for (const [i, level] of levels.entries()) {
   test(`level ${i + 1} (${level.id}) is solved by its solution`, async ({ page }) => {

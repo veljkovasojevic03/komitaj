@@ -3,16 +3,34 @@ import type { RepoState } from '../../engine'
 import { t } from '../../i18n'
 import type { GoalSpec } from '../../levels'
 import { FileChips } from '../files/FilePanel'
+import { depoRepo, serverAsRepo } from '../depo/server'
 import { CommitGraph } from '../graph/CommitGraph'
 
 function GoalView({ goal, target }: { goal: GoalSpec; target: RepoState }) {
   const showMap = goal.graph || goal.snapshots || goal.branches || goal.head
+  // A goal only on the Depo shows the Depo's map as it should end up.
+  const depo = !showMap && (goal.server || goal.pulls) ? depoRepo(target) : null
   return (
     <>
       {showMap && (
         <div className="goal-map">
           <CommitGraph repo={target.git} fit label={t('level.goalDialog')} />
         </div>
+      )}
+      {depo && (
+        <>
+          <p className="goal-depo">
+            {t('level.goalOnDepo', { repo: `${depo.owner}/${depo.name}` })}
+          </p>
+          <div className="goal-map">
+            <CommitGraph
+              repo={serverAsRepo(depo.server)}
+              fit
+              showHere={false}
+              label={t('level.goalDialog')}
+            />
+          </div>
+        </>
       )}
       {(goal.index || goal.worktree) && <FileChips repo={target} />}
     </>
