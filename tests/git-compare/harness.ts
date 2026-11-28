@@ -26,6 +26,14 @@ import { formatTimezone } from '../../src/engine/objects'
 
 export const SERVER_URL = 'https://depo.komitaj/'
 
+/**
+ * Folder of the server's bare repositories. Its name has a ':' outside Windows so that git
+ * reads its paths like an address, as it does with `C:/...` on Windows and with the real
+ * `https://` one: a missing repository then fails the same way on every system ("does not
+ * appear to be a git repository", not the local-path "repository '...' does not exist").
+ */
+const SERVER_DIR = process.platform === 'win32' ? 'srv' : 'srv:'
+
 const ACTORS: Record<string, { path: string; identity?: Identity }> = {
   ti: { path: '/home/ti/pekara' },
   kolega: {
@@ -82,7 +90,7 @@ export class GitSandbox {
   constructor() {
     this.root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'komitaj-')))
     this.rootUrl = this.root.replace(/\\/g, '/')
-    fs.mkdirSync(this.real('/srv'))
+    fs.mkdirSync(this.real(`/${SERVER_DIR}`))
     const configPath = path.join(this.root, 'gitconfig')
     fs.writeFileSync(configPath, GIT_CONFIG)
     const env: NodeJS.ProcessEnv = {}
@@ -109,7 +117,7 @@ export class GitSandbox {
 
   /** Engine and git both see the server as a real folder. */
   serverUrl(text: string): string {
-    return text.split(SERVER_URL).join(`${this.rootUrl}/srv/`)
+    return text.split(SERVER_URL).join(`${this.rootUrl}/${SERVER_DIR}/`)
   }
 
   git(cwd: string, args: string[], opts: { date?: string; identity?: Identity } = {}) {
@@ -223,7 +231,7 @@ export class GitSandbox {
     }
   }
 
-  /** Every bare repository under /srv: HEAD and branches. */
+  /** Every bare repository on the server: HEAD and branches. */
   servers(): ServerSnapshot {
     const out: ServerSnapshot = {}
     const walk = (dir: string) => {
@@ -245,7 +253,7 @@ export class GitSandbox {
         out[this.normalize(full.replace(/\\/g, '/'))] = { head, branches }
       }
     }
-    walk(this.real('/srv'))
+    walk(this.real(`/${SERVER_DIR}`))
     return out
   }
 

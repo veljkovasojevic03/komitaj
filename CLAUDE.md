@@ -146,4 +146,9 @@ Unit tests sit next to the code as `*.test.ts`.
   switch moves into the settings panel in Phase 6.
 - Hosting: GitHub Pages via `.github/workflows/ci.yml` (lint, format, typecheck, unit, git-compare, e2e, then deploy on
   `main`). Vite `base: '/komitaj/'`. Repo: github.com/veljkovasojevic03/komitaj (public, MIT).
+  A failing check skips the deploy, so the live site stays old: check CI after every push.
+- CI builds git 2.53.0 (cached) for git-compare: the engine mimics that version, and the
+  runner's own git is newer and prints other hints. Moving to a newer git means updating the
+  engine, the version in ci.yml and the docs together. On Linux the harness's server folder is
+  `srv:` (with a colon), so missing repositories fail as for an address, like on Windows.
 - Not in the game yet: rebase conflicts, stash, cherry-pick, tags.

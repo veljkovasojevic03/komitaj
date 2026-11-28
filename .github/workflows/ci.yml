@@ -28,7 +28,21 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
-      - run: git --version
+      # The engine mimics git 2.53, so git-compare runs against exactly that version: the
+      # runner image's own git changes over time (newer messages and hints). Built once, cached.
+      - id: git-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/git-2.53
+          key: git-2.53.0-${{ runner.os }}
+      - if: steps.git-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev libexpat1-dev gettext zlib1g-dev libssl-dev
+          curl -fsSL https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.53.0.tar.xz | tar xJ
+          make -C git-2.53.0 prefix="$HOME/git-2.53" NO_TCLTK=1 -j"$(nproc)" install
+      - run: echo "$HOME/git-2.53/bin" >> "$GITHUB_PATH"
+      - run: git --version | grep -Fx 'git version 2.53.0'
       - run: npm run git-compare
       - run: npx playwright install --with-deps chromium
       # Builds the site and runs the e2e tests against it (see playwright.config.ts).
