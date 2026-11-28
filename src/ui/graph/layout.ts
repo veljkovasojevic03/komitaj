@@ -41,6 +41,13 @@ export interface GraphLabel {
   current: boolean
 }
 
+export interface PendingMerge {
+  x: number
+  y: number
+  /** Dashed lines from HEAD and from MERGE_HEAD into the future interchange. */
+  edges: { id: string; lane: number; d: string }[]
+}
+
 export interface GraphLayout {
   nodes: GraphNode[]
   edges: GraphEdge[]
@@ -48,6 +55,8 @@ export interface GraphLayout {
   head: { hash: Hash | null; branch: string | null; detached: boolean }
   /** The current branch has no commits yet. */
   unborn: boolean
+  /** A conflicted merge waiting for `git commit`: where its interchange will appear. */
+  pending: PendingMerge | null
   width: number
   height: number
   laneCount: number
@@ -141,6 +150,7 @@ export function layoutGraph(repo: GitRepo | null): GraphLayout {
     labels: [],
     head: { hash: null, branch: null, detached: false },
     unborn: false,
+    pending: null,
     width: PAD_X * 2,
     height: PAD_TOP * 2,
     laneCount: 0,
@@ -246,6 +256,46 @@ export function layoutGraph(repo: GitRepo | null): GraphLayout {
     labels.push({ branch, hash, lane: lane.get(hash)!, stack, current: branch === headBranch })
   }
 
+  // A merge in progress gets one extra column for its future interchange.
+  let pending: PendingMerge | null = null
+  const ours = headHash ? byHash.get(headHash) : undefined
+  const theirs = repo.merge ? byHash.get(repo.merge.head) : undefined
+  if (ours && theirs) {
+    const x = PAD_X + order.length * COL_WIDTH
+    const y = ours.y
+    const turnX = x - LEAVE + ((theirs.lane % 3) - 1) * 12
+    pending = {
+      x,
+      y,
+      edges: [
+        {
+          id: 'pending-ours',
+          lane: ours.lane,
+          d: roundedPath(
+            [
+              [ours.x, y],
+              [x, y],
+            ],
+            28,
+          ),
+        },
+        {
+          id: 'pending-theirs',
+          lane: theirs.lane,
+          d: roundedPath(
+            [
+              [theirs.x, theirs.y],
+              [turnX, theirs.y],
+              [turnX, y],
+              [x, y],
+            ],
+            28,
+          ),
+        },
+      ],
+    }
+  }
+
   const laneCount = Math.max(nextLane, 1)
   return {
     nodes,
@@ -253,7 +303,8 @@ export function layoutGraph(repo: GitRepo | null): GraphLayout {
     labels,
     head: { hash: headHash, branch: headBranch, detached: repo.head.kind === 'detached' },
     unborn: headHash === null,
-    width: PAD_X * 2 + Math.max(order.length - 1, 0) * COL_WIDTH,
+    pending,
+    width: PAD_X * 2 + Math.max(order.length - (pending ? 0 : 1), 0) * COL_WIDTH,
     height: PAD_TOP * 2 + (laneCount - 1) * LANE_HEIGHT,
     laneCount,
   }

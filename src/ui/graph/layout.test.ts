@@ -74,3 +74,34 @@ describe('layoutGraph', () => {
     expect(layoutGraph(state.git).head.detached).toBe(true)
   })
 })
+
+describe('merge in progress', () => {
+  const conflicted = [
+    'git init',
+    'echo a > f',
+    'git add f',
+    'git commit -m one',
+    'git switch -c feature',
+    'echo b > f',
+    'git commit -am b',
+    'git switch main',
+    'echo c > f',
+    'git commit -am c',
+    'git merge feature',
+  ]
+
+  it('reserves a column for the future interchange on the HEAD lane', () => {
+    const layout = layoutGraph(play(conflicted).git)
+    const head = layout.nodes.find((n) => n.hash === layout.head.hash)!
+    expect(layout.pending).not.toBeNull()
+    expect(layout.pending!.y).toBe(head.y)
+    expect(layout.pending!.x).toBeGreaterThan(Math.max(...layout.nodes.map((n) => n.x)))
+    expect(layout.pending!.edges).toHaveLength(2)
+  })
+
+  it('disappears after the merge is aborted or concluded', () => {
+    expect(layoutGraph(play([...conflicted, 'git merge --abort']).git).pending).toBeNull()
+    const done = [...conflicted, 'echo bc > f', 'git add f', 'git commit -m merged']
+    expect(layoutGraph(play(done).git).pending).toBeNull()
+  })
+})

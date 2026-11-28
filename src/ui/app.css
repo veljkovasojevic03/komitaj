@@ -190,6 +190,15 @@
   stroke-dasharray: 2 12;
 }
 
+.line-pending {
+  stroke-dasharray: 14 10;
+  opacity: 0.55;
+}
+
+.station-pending {
+  stroke-dasharray: 6 5;
+}
+
 .station {
   fill: var(--station-fill);
   stroke: var(--station-ring);
@@ -546,12 +555,111 @@
   font-size: var(--text-sm);
 }
 
-.editor-text {
+/* The textarea and the conflict backdrop share one grid cell, so their text
+   wraps the same way and the coloured lines sit exactly behind the text. */
+.editor-field {
   flex: 1;
+  display: grid;
+  min-height: 0;
+  background: var(--ground);
+}
+
+.editor-field > * {
+  grid-area: 1 / 1;
+  min-height: 0;
+}
+
+.editor-backdrop {
+  margin: 0;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  padding: var(--space-4) var(--space-5);
+  color: transparent;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.editor-line {
+  display: block;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border-radius: 2px;
+}
+
+.editor-ours {
+  background: color-mix(in srgb, var(--line-0) 22%, transparent);
+}
+
+.editor-theirs {
+  background: color-mix(in srgb, var(--line-2) 22%, transparent);
+}
+
+.editor-swatch.editor-ours {
+  background: color-mix(in srgb, var(--line-0) 45%, transparent);
+}
+
+.editor-swatch.editor-theirs {
+  background: color-mix(in srgb, var(--line-2) 45%, transparent);
+}
+
+/* Markers carry a hatch too, so they never depend on colour alone. */
+.editor-marker {
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--line-1) 30%, transparent) 0 4px,
+    color-mix(in srgb, var(--line-1) 12%, transparent) 4px 8px
+  );
+}
+
+.editor-conflict {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--text-sm);
+}
+
+.editor-conflict-help {
+  margin: 0;
+}
+
+.editor-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.editor-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.editor-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.editor-markers {
+  margin: var(--space-2) 0 0;
+  font-weight: 800;
+}
+
+.editor-text {
   resize: none;
+  overflow-wrap: break-word;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   border: 0;
   padding: var(--space-4) var(--space-5);
-  background: var(--ground);
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 14px;

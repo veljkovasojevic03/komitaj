@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { t } from '../../i18n'
 import { levelById, levelNumber, levels, type Level } from '../../levels'
-import { optimalMoves } from '../../levels/goal'
+import { isResolved, optimalMoves } from '../../levels/goal'
 import { FileEditor } from '../files/FileEditor'
 import { FilePanel } from '../files/FilePanel'
 import { GameScreen } from '../GameScreen'
@@ -83,6 +83,11 @@ function Hints({ session }: { session: LevelSession }) {
 
 function Play({ session }: { session: LevelSession }) {
   const editing = useGame((s) => s.editing)
+  // Markers committed by mistake: the merge is over but the level cannot be met.
+  const markersCommitted = useGame(
+    (s) =>
+      !!session.level.goal.resolved && !!s.repo.git && !s.repo.git.merge && !isResolved(s.repo),
+  )
   return (
     <>
       <section className="task" aria-labelledby="task-title">
@@ -92,6 +97,7 @@ function Play({ session }: { session: LevelSession }) {
         <p className="task-body">
           <Rich text={levelText(session.level.id, 'task')} />
         </p>
+        {markersCommitted && <p className="notice notice-problem">{t('level.markersCommitted')}</p>}
         <Hints session={session} />
       </section>
       {editing ? <FileEditor key={editing} path={editing} /> : <Terminal />}

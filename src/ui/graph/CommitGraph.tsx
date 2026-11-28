@@ -122,6 +122,49 @@ function Labels({ layout }: { layout: GraphLayout }) {
   )
 }
 
+/** A conflicted merge: dashed lines into the interchange that `git commit` will create. */
+function PendingMerge({ layout }: { layout: GraphLayout }) {
+  const pending = layout.pending
+  return (
+    <AnimatePresence initial={false}>
+      {pending && (
+        <motion.g
+          key="pending"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          {pending.edges.map((e) => (
+            <path
+              key={e.id}
+              d={e.d}
+              className="line line-pending"
+              style={{ stroke: lineVar(e.lane) }}
+            />
+          ))}
+          <rect
+            x={pending.x - INTERCHANGE_W / 2}
+            y={pending.y - STATION_R}
+            width={INTERCHANGE_W}
+            height={STATION_R * 2}
+            rx={STATION_R}
+            className="station station-pending"
+          />
+          <text
+            className="station-subject"
+            x={pending.x}
+            y={pending.y + STATION_R + 24}
+            textAnchor="middle"
+          >
+            {t('graph.merging')}
+          </text>
+        </motion.g>
+      )}
+    </AnimatePresence>
+  )
+}
+
 function YouAreHere({ layout }: { layout: GraphLayout }) {
   const node = layout.nodes.find((n) => n.hash === layout.head.hash)
   if (!node) return null
@@ -130,6 +173,8 @@ function YouAreHere({ layout }: { layout: GraphLayout }) {
   // The tag sits on top of the branch labels stacked over the current station.
   const stacked = layout.labels.filter((l) => l.hash === node.hash).length
   const top = -STATION_R - 14 - stacked * (LABEL_H + LABEL_GAP) - 36
+  // Near the left edge the tag slides right so it stays inside the map; its pointer does not.
+  const shift = Math.max(0, w / 2 + 8 - node.x)
   return (
     <motion.g
       initial={false}
@@ -149,9 +194,9 @@ function YouAreHere({ layout }: { layout: GraphLayout }) {
       ) : (
         <circle r={STATION_R + 7} className="here-ring" />
       )}
-      <rect x={-w / 2} y={top} width={w} height={28} rx={4} className="here-tag" />
+      <rect x={shift - w / 2} y={top} width={w} height={28} rx={4} className="here-tag" />
       <path d={`M-7 ${top + 28} L0 ${top + 36} L7 ${top + 28} Z`} className="here-pointer" />
-      <text x={0} y={top + 19} textAnchor="middle" className="here-text">
+      <text x={shift} y={top + 19} textAnchor="middle" className="here-text">
         {text}
       </text>
     </motion.g>
@@ -226,6 +271,7 @@ export function CommitGraph({ repo, label = t('graph.label'), fit = false }: Com
         role="img"
         aria-label={label}
       >
+        <PendingMerge layout={layout} />
         <Lines layout={layout} />
         <Stations layout={layout} />
         <Labels layout={layout} />

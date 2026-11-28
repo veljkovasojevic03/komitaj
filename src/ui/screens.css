@@ -182,6 +182,21 @@ code {
   line-height: 1.55;
 }
 
+/* Merge in progress: a crossed hatch edge marks the conflict state, as on file chips. */
+.merge-banner {
+  max-width: 70ch;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--line-1);
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+.merge-banner strong {
+  color: var(--line-1);
+  margin-right: var(--space-1);
+}
+
 /* Target map card, in a corner of the map field */
 .goal-card {
   position: absolute;
@@ -321,6 +336,12 @@ code {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+.notice-problem {
+  margin-top: var(--space-3);
+  border: 2px solid var(--line-1);
+  background: var(--ground);
 }
 
 /* Home */

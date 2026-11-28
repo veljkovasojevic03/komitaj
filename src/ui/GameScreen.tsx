@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { shortHash } from '../engine'
 import { t } from '../i18n'
 import { CommitGraph } from './graph/CommitGraph'
 import { useGame, type Layout } from './store'
@@ -25,6 +26,21 @@ function LayoutSwitch() {
         </button>
       ))}
     </div>
+  )
+}
+
+/** While a conflicted merge waits, say what is being merged and how to finish. */
+function MergeBanner() {
+  const git = useGame((s) => s.repo.git)
+  if (!git?.merge) return null
+  const mergeHead = git.merge.head
+  const theirs =
+    Object.keys(git.branches).find((b) => git.branches[b] === mergeHead) ?? shortHash(mergeHead)
+  const ours = git.head.kind === 'branch' ? git.head.name : 'HEAD'
+  return (
+    <p className="merge-banner" role="status">
+      <strong>{t('graph.merging')}</strong> {t('graph.mergingHelp', { ours, theirs })}
+    </p>
   )
 }
 
@@ -65,6 +81,7 @@ export function GameScreen({
           <h1 className="map-title">{mapTitle}</h1>
           <p className="map-subtitle">{mapSubtitle}</p>
         </div>
+        <MergeBanner />
         <CommitGraph repo={repo.git} />
         <ul className="legend">
           <li>
