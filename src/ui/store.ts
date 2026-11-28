@@ -12,7 +12,14 @@ import {
   type RepoState,
 } from '../engine'
 import type { Level } from '../levels'
-import { gitSubcommand, goalMismatches, starsFor, startState, targetState } from '../levels/goal'
+import {
+  countsAsMove,
+  gitSubcommand,
+  goalMismatches,
+  starsFor,
+  startState,
+  targetState,
+} from '../levels/goal'
 import { explanationText } from './explain'
 import { useProgress, type LevelResult } from './progress'
 
@@ -131,7 +138,7 @@ export const useGame = create<GameState>((set, get) => {
         exitCode: result.exitCode,
       }
       // Moves count successful git commands only: a typo costs no star.
-      const counted = result.isGit && result.exitCode === 0
+      const counted = countsAsMove(result)
       const sub = counted ? gitSubcommand(trimmed) : null
       set({
         repo: result.state,

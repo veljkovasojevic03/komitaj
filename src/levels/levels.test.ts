@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { createRepo, run, type RepoState } from '../engine'
 import { t } from '../i18n'
 import {
+  countsAsMove,
   gitSubcommand,
   goalMismatches,
+  isResolved,
   playCommands,
   solutionMoves,
   starsFor,
@@ -137,6 +139,41 @@ describe('goalMismatches', () => {
   })
 })
 
+describe('isResolved', () => {
+  const conflict = [
+    'git init',
+    'echo a > f.txt',
+    'git add .',
+    'git commit -m A',
+    'git switch -c side',
+    'echo b > f.txt',
+    'git commit -am B',
+    'git switch main',
+    'echo c > f.txt',
+    'git commit -am C',
+  ]
+
+  it('needs the merge concluded without conflict markers', () => {
+    const merging = run(repoAfter(conflict), 'git merge side')
+    expect(countsAsMove(merging)).toBe(true)
+    expect(isResolved(merging.state)).toBe(false)
+    // Committing the file with its markers still left in is not a resolution.
+    const lazy = playCommands(merging.state, ['git add f.txt', 'git commit -m M'])
+    expect(isResolved(lazy)).toBe(false)
+    const fixed = playCommands(merging.state, [
+      'echo bc > f.txt',
+      'git add f.txt',
+      'git commit -m M',
+    ])
+    expect(isResolved(fixed)).toBe(true)
+  })
+
+  it('does not count failed commands as moves', () => {
+    expect(countsAsMove(run(repoAfter(['git init']), 'git comit'))).toBe(false)
+    expect(countsAsMove(run(repoAfter(['git init']), 'echo x > y'))).toBe(false)
+  })
+})
+
 describe('gitSubcommand', () => {
   it('reads the subcommand of git commands only', () => {
     expect(gitSubcommand('  git   status ')).toBe('status')
@@ -166,8 +203,10 @@ function solve(level: Level) {
   let moves = 0
   for (const command of level.solution) {
     const result = run(state, command)
-    expect(result.exitCode, command).toBe(0)
+    // Every step works; a merge that stops on a conflict is a planned step.
+    expect(result.exitCode === 0 || countsAsMove(result), command).toBe(true)
     if (result.isGit) {
+      expect(countsAsMove(result), command).toBe(true)
       moves++
       used.add(gitSubcommand(command)!)
     }

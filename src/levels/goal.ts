@@ -7,12 +7,14 @@ import {
   headCommit,
   parseCommand,
   run,
+  type CommandResult,
   type Hash,
   type RepoState,
 } from '../engine'
 import type { GoalSpec, Level } from './types'
 
-export type GoalAspect = 'repo' | 'graph' | 'branches' | 'head' | 'index' | 'worktree' | 'used'
+export type GoalAspect =
+  'repo' | 'graph' | 'branches' | 'head' | 'index' | 'worktree' | 'used' | 'resolved'
 
 /**
  * Gives every commit a canonical id from its shape: its parents' ids in order
@@ -88,7 +90,42 @@ export function goalMismatches(
   if (goal.index && sortedJson(player.git.index) !== sortedJson(target.git.index)) {
     out.push('index')
   }
+  if (goal.resolved && !isResolved(player)) out.push('resolved')
   return out
+}
+
+const MARKER = /^(<{7}|={7}|>{7})( |$)/m
+
+/** No merge in progress and no conflict markers in the files or the last commit. */
+export function isResolved(state: RepoState): boolean {
+  const git = state.git
+  if (!git) return true
+  if (git.merge || Object.keys(git.unmerged).length) return false
+  const head = headCommit(git)
+  const committed = head ? Object.values(commitFiles(state, head)) : []
+  return ![...Object.values(state.worktree), ...committed].some((text) => MARKER.test(text))
+}
+
+function commitFiles(state: RepoState, hash: Hash): Record<string, string> {
+  const git = state.git!
+  const tree = git.objects[getCommit(git, hash).tree]
+  if (tree?.type !== 'tree') return {}
+  return Object.fromEntries(
+    Object.entries(tree.entries).map(([path, blob]) => {
+      const obj = git.objects[blob]
+      return [path, obj?.type === 'blob' ? obj.content : '']
+    }),
+  )
+}
+
+/**
+ * A git command counts as a move when it succeeds, or when it is a merge that
+ * stops on a conflict (exit code 1, but a real step towards the goal).
+ */
+export function countsAsMove(result: CommandResult): boolean {
+  return (
+    result.isGit && (result.exitCode === 0 || result.events.some((e) => e.type === 'mergeConflict'))
+  )
 }
 
 /** Run commands through the engine; a failing one is a bug in the level data. */
@@ -96,7 +133,7 @@ export function playCommands(start: RepoState, commands: readonly string[]): Rep
   let state = start
   for (const command of commands) {
     const result = run(state, command)
-    if (result.exitCode !== 0) {
+    if (result.exitCode !== 0 && !countsAsMove(result)) {
       throw new Error(`level command failed (${result.exitCode}): ${command}`)
     }
     state = result.state

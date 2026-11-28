@@ -25,6 +25,8 @@ export interface GoalSpec {
   worktree?: boolean
   /** Git subcommands the player must have run successfully, e.g. `['status']`. */
   used?: string[]
+  /** No merge in progress and no conflict markers left in files or the last commit. */
+  resolved?: boolean
 }
 
 export interface Level {
