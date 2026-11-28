@@ -8,13 +8,10 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 5 (levels 7-12: conflict, revert, detached HEAD, reset --soft/--hard, rebase; conflict
-highlighting in the editor; merge in progress on the map): built and tested, waiting for the user's
-text feedback and confirmation. Next: Phase 6 (sandbox, terminal polish, sound, accessibility).**
+**Phase 5 (levels 7-12) done and confirmed, not pushed yet. Phase 6 (sandbox, Tab completion,
+smarter errors, settings, sound, phone view, accessibility): built and tested, waiting for the
+user's confirmation and a yes to push both phases. Next: Phase 7 (launch polish).**
 Work one phase at a time; wait for user confirmation before starting the next.
-
-Planned for Phase 6 (not done yet): sandbox (from the `#/dev` playground), Tab completion, settings
-panel with the layout switch, phone notice.
 
 ## Stack
 
@@ -59,6 +56,8 @@ Unit tests sit next to the code as `*.test.ts`.
 - Engine commands: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset,
   rebase (no conflicts), rm; shell: touch, echo, cat, ls, rm, pwd, help, clear.
 - Edit source files with the Edit tool, not shell one-liners (backticks in bash once ran a real git command).
+- Commit messages containing double quotes: write them to a file and use `git commit -F <file>`
+  (PowerShell 5.1 splits quoted text inside here-strings passed to native commands).
 - All user-visible text goes through `t('key')`; never hard-code UI strings in components.
 - Levels are data files (`src/levels/types.ts`): id, setup (worktree + engine commands), goal aspects,
   solution commands, optional `optimalMoves`/`twoStarMoves`. The target state = setup + solution, so
@@ -77,8 +76,15 @@ Unit tests sit next to the code as `*.test.ts`.
   merge that stops on a conflict (typos cost nothing). Goal aspect `resolved`: no merge in progress and
   no conflict markers in files or the last commit. 3★ at ≤ optimal, 2★ at ≤ optimal+2. Hints: step 2 caps at 2★, step 3 at 1★;
   hints survive a restart.
-- Routes (hash): `#/` home, `#/nivoi` level list, `#/nivo/<id>` level, `#/dev` playground.
-  Progress: `komitaj.progress` in localStorage (best stars, then fewest moves), reset on the level list.
+- Routes (hash): `#/` home, `#/nivoi` level list, `#/nivo/<id>` level, `#/peskovnik` sandbox
+  (`#/dev` is an alias). Progress: `komitaj.progress` in localStorage (best stars, then fewest moves).
+- Settings (`src/ui/settings.ts`, gear in the top bar): theme system/light/dark, map side, sound
+  (off by default; Web Audio tones in `sound.ts`), progress reset. Keys `komitaj.theme|layout|sound`.
+- Terminal: Tab completes commands, git subcommands, flags, branches and files, but only when the
+  prompt has text (an empty prompt lets Tab move focus on). Phones (≤600px) get a dismissible notice
+  and a single scrolling column.
+- Accessibility: `tests/e2e/keyboard.spec.ts` plays the whole game with the keyboard only; keep it
+  green. Text pairs pass 4.5:1, marks and focus 3:1 (the orange lane line is the one exception).
 - Terminal output mimics real git (English) with a Serbian explanation; UI Serbian Latin.
 - Graph horizontal, left → right, colored lanes. Dark/light themes (system + toggle). Animations ≲0.5 s,
   respect `prefers-reduced-motion`. Sound off by default. Desktop first.

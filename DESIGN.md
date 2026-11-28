@@ -13,7 +13,8 @@ colors:
   rule-grey: '#d4d7dc'
   ink: '#1f1d1e'
   ink-soft: '#55585f'
-  ghost-grey: '#9a9ea6'
+  ghost-grey: '#80848c'
+  warm: '#b86800'
   board: '#1b1b1d'
   board-ink: '#f2f2ee'
   board-soft: '#a9abb1'
@@ -130,7 +131,7 @@ A white map with six transit line colours, a near-black ink, and a dark terminal
 
 ### Secondary
 
-- **Line Green** (#00803a), **Line Orange** (#f39200), **Line Purple** (#82358f), **Line Brown** (#7a4f2a): further branch lanes, in this order. Green also marks staged files, orange marks modified files and text selection.
+- **Line Green** (#00803a), **Line Orange** (#f39200), **Line Purple** (#82358f), **Line Brown** (#7a4f2a): further branch lanes, in this order. Green also marks staged files; orange marks text selection. The orange lane line is 2.35:1 on white, below the 3:1 for marks: it stays because the line is 10px thick and always carries its branch label.
 
 ### Neutral
 
@@ -139,7 +140,8 @@ A white map with six transit line colours, a near-black ink, and a dark terminal
 - **Rule Grey** (#d4d7dc): 1px dividers and chip borders.
 - **Ink** (#1f1d1e): text, station rings, the top bar.
 - **Ink Soft** (#55585f): secondary text, commit hashes on the map.
-- **Ghost Grey** (#9a9ea6): abandoned commits and lines, untracked files.
+- **Ghost Grey** (#80848c): abandoned commits and lines, untracked files (3.75:1 on white).
+- **Warm** (#b86800 light, #ffa630 dark): small orange marks that must pass 3:1, the stars and the modified-file dot.
 - **Board** (#1b1b1d), **Board Ink** (#f2f2ee), **Board Soft** (#a9abb1), **Board Amber** (#ffcc00), **Board Error** (#ff8a7a): the terminal.
 - **Night Ground** (#10151c), **Night Surface** (#171d26), **Night Ink** (#eceef1): the dark theme. Line colours brighten there (blue #3d9be9, red #ff5a52, green #2fc46f, orange #ffa630, purple #c27ae0, brown #c99566) and their label text turns dark.
 
@@ -174,7 +176,7 @@ A white map with six transit line colours, a near-black ink, and a dark terminal
 
 ## Layout
 
-Desktop: a 64px top bar over two columns, the map field (flexible) and a 500px side column with the task card, terminal and file chips. The player chooses whether the map sits left or right; the choice is remembered. At 900px and below the columns stack (map above, at least 320px or 45vh), and the side switch hides. Below 600px the top bar drops the title and move counter.
+Desktop: a 64px top bar over two columns, the map field (flexible) and a 500px side column with the task card, terminal and file chips. The player chooses in Settings whether the map sits left or right; the choice is remembered. Below 1200px the target card shrinks to 260px. At 900px and below the columns stack (map above, at least 320px or 45vh). At 600px and below the page becomes one scrolling column (see Phones) and the top bar drops the title, badge and move counter.
 
 The map lays out one column per commit (140px apart, time left to right) and one lane per branch (136px apart). A small map is scaled up to 1.35x to own its field; a wide one stays 1:1 and scrolls just enough to keep HEAD in view. Spacing follows a 4/8/12/16/24/32/48px scale.
 
@@ -208,7 +210,8 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 
 ### Navigation
 
-- **Top bar:** Ink background, wordmark with the two-line mark, red badge, a segmented toggle (white fill for the pressed item) and icon buttons.
+- **Top bar:** Ink background, wordmark with the two-line mark, red badge, page items and icon buttons; the gear at the right end opens Settings.
+- **Settings dialog:** theme (Kao sistem / Svetla / Tamna), map side and progress as segmented radio groups (real radio inputs, Ink fill for the checked one), a sound checkbox, help text in Ink Soft.
 
 ### Commit map (signature component)
 
@@ -226,7 +229,7 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 - **Side column by phase:** intro panel (eyebrow "Nivo N" + mono command summary, title, Priča, Šta je ovo, an "Kao u životu" block on Platform Grey, a large primary "Kreni"), then task card + terminal + files, then the done panel (stars, "Ukratko" list, "Na tvom računaru" with a dark board code block, "Sledeći nivo" / "Igraj ponovo").
 - **Hints:** a small secondary button; revealed hints are Platform Grey blocks labelled "Savet N od 3". The star cost of the next hint is written next to the button before it is taken.
 - **Target card:** a 360px card in the map field's bottom-right corner with the target map shrunk to fit (or target file chips when the goal is about the index); click opens a modal dialog with the large map.
-- **Stars:** Line Orange; earned stars are filled, missing ones outlined, so they read without colour.
+- **Stars:** Warm; earned stars are filled, missing ones outlined, so they read without colour.
 - **Inline code** in texts: mono on Surface Strong, 4px corners.
 
 ### Conflicts
@@ -234,6 +237,10 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 - **Editor:** for a file with conflict markers, a note, a legend and a live "markers left" count sit above the text. Behind the transparent textarea a backdrop colours whole lines: our side (HEAD) in a Line Blue tint, their side in a Line Green tint, marker lines in a red hatch (so they read without colour).
 - **Map:** a merge in progress draws a dashed capsule (the interchange `git commit` will create) one column after the last station, with dashed lines from HEAD and from MERGE_HEAD; a banner with a 2px Line Red border above the map says what is being merged and how to finish or abort.
 - Committing the markers by mistake shows a red-bordered notice in the task card telling the player to restart.
+
+### Phones
+
+- At 600px and below: an orange dismissible "best on a computer" note above the screen, one scrolling column (map 300px, terminal 380px), the target card under the map, and the top bar keeps only icons.
 
 ### Home and level list
 
