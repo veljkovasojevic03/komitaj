@@ -32,7 +32,7 @@ test('home, level list, progress and its reset', async ({ page }) => {
   // Progress survives a reload.
   await page.goto('./#/nivoi')
   await page.reload()
-  const first = page.getByRole('listitem').filter({ hasText: 'Nivo 1' })
+  const first = page.getByRole('listitem').filter({ hasText: 'Folder koji pamti' })
   await expect(first.getByRole('img', { name: 'Zvezdice: 3 od 3' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Obriši napredak' }).click()
@@ -60,4 +60,32 @@ test('the target map opens large and closes with Escape', async ({ page }) => {
   await expect(dialog).toContainText('jelovnik')
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
+})
+
+test('a conflict is resolved in the editor, with highlighted markers', async ({ page }) => {
+  await page.goto('./#/nivo/conflict')
+  await page.getByRole('button', { name: 'Kreni' }).click()
+  await type(page, ['git merge luka'])
+  await expect(page.getByRole('status')).toContainText('Merge u toku')
+
+  await page.getByRole('button', { name: /cene\.txt/ }).click()
+  await expect(page.locator('.editor-marker')).toHaveCount(3)
+  await expect(page.getByText('Markera konflikta još ima: 3.')).toBeVisible()
+  const editor = page.getByRole('textbox', { name: 'Izmena fajla cene.txt' })
+  await editor.fill('kifla 60\nburek 200\n')
+  await expect(page.getByText('Nema više markera.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Sačuvaj' }).click()
+
+  await type(page, ['git add cene.txt', 'git commit -m "Kifla ostaje 60"'])
+  await expect(page.getByRole('heading', { name: 'Nivo rešen!' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Zvezdice: 3 od 3' })).toBeVisible()
+})
+
+test('committing the conflict markers does not solve the level', async ({ page }) => {
+  await page.goto('./#/nivo/conflict')
+  await page.getByRole('button', { name: 'Kreni' }).click()
+  await type(page, ['git merge luka', 'git add cene.txt', 'git commit -m "Lenjo"'])
+  await expect(page.getByRole('status')).toHaveCount(0)
+  await expect(page.getByText('ostali markeri konflikta')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nivo rešen!' })).toHaveCount(0)
 })
