@@ -62,6 +62,8 @@ Unit tests sit next to the code as `*.test.ts`.
 - Commit messages containing double quotes: write them to a file and use `git commit -F <file>`
   (PowerShell 5.1 splits quoted text inside here-strings passed to native commands).
 - All user-visible text goes through `t('key')`; never hard-code UI strings in components.
+- Texts addressing the player are gender-neutral: no past-tense forms like "si mislio"/"prešao si";
+  use present tense, passive or impersonal forms ("Sada si na grani", "Možda je trebalo git ...").
 - Levels are data files (`src/levels/types.ts`): id, setup (worktree + engine commands), goal aspects,
   solution commands, optional `optimalMoves`/`twoStarMoves`. The target state = setup + solution, so
   every goal is reachable. Texts live in `sr.ts` under `levels.<id>` (title, summary, story, concept,

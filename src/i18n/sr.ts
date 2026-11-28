@@ -132,7 +132,7 @@ export const sr = {
         what: 'Vraća granu na stariji commit. Opcija određuje šta se dešava sa izmenama iz commit-ova koji su preskočeni.',
         forms:
           '`git reset --soft commit`: izmene ostaju u staging area (zgodno za spajanje commit-ova).\n`git reset commit`: isto što i `--mixed`; izmene ostaju u fajlovima, van staging area.\n`git reset --hard commit`: vraća i fajlove; necommit-ovane izmene se gube.\n`git reset fajl`: vadi fajl iz staging area, izmena u fajlu ostaje.',
-        warn: '`--hard` briše necommit-ovan rad zauvek. Reset menja istoriju, zato ga koristi samo za commit-ove koje još nisi podelio sa drugima.',
+        warn: '`--hard` briše necommit-ovan rad zauvek. Reset menja istoriju, zato ga koristi samo za commit-ove koji još nisu podeljeni sa drugima.',
       },
       rebase: {
         what: 'Ponovo primenjuje commit-ove trenutne grane na vrh druge grane, pa istorija postaje prava linija. Commit-ovi dobijaju nove hash-eve.',
@@ -455,7 +455,7 @@ export const sr = {
       title: 'Dva commit-a u jedan',
       summary: 'git reset --soft',
       story:
-        'Stranicu sa kontaktom si snimio u dva sitna commit-a. Pre nego što iko vidi istoriju, hoćeš da to bude jedan uredan commit.',
+        'Stranica sa kontaktom je snimljena u dva sitna commit-a. Pre nego što iko vidi istoriju, hoćeš da to bude jedan uredan commit.',
       concept:
         '`git reset` pomera granu unazad, na stariji commit. Sa `--soft` se fajlovi i staging area ne diraju: izmene iz preskočenih commit-ova čekaju spremne za novi commit. Stari commit-ovi ne nestaju odmah, ali ih više ne vidi nijedna grana (na mapi su sivi).',
       analogy: 'Kao da dva poluprazna paketa raspakuješ na sto i sve spakuješ u jedan.',
@@ -463,7 +463,7 @@ export const sr = {
       hint1: 'Posle `--soft` reset-a izmene su već u staging area, pa treba samo jedan commit.',
       hint2: '`git reset --soft HEAD~2`, pa `git commit -m "Stranica sa kontaktom"`.',
       learned:
-        '`git reset --soft commit`: grana ide unazad, izmene ostaju u staging area.\n`git reset commit` (to je `--mixed`): izmene ostaju u fajlovima, ali van staging area.\nReset menja istoriju: koristi ga samo za commit-ove koje još nisi podelio sa drugima.',
+        '`git reset --soft commit`: grana ide unazad, izmene ostaju u staging area.\n`git reset commit` (to je `--mixed`): izmene ostaju u fajlovima, ali van staging area.\nReset menja istoriju: koristi ga samo za commit-ove koji još nisu podeljeni sa drugima.',
       real: 'Na računaru `git reset --soft` ne ispisuje ništa. Rezultat proveri sa `git log --oneline`.',
       realCode:
         '$ git reset --soft HEAD~2\n$ git commit -m "Stranica sa kontaktom"\n[main e9d6f4e] Stranica sa kontaktom\n 1 file changed, 2 insertions(+)\n create mode 100644 kontakt.txt\n$ git log --oneline\ne9d6f4e (HEAD -> main) Stranica sa kontaktom\n0f94510 Prva verzija sajta',
@@ -492,7 +492,7 @@ export const sr = {
       story:
         'Galerija slika je gotova na svojoj grani, ali je u međuvremenu na main stiglo radno vreme. Vesna voli urednu istoriju: bez merge commit-a, jedna prava linija.',
       concept:
-        '`git rebase main` uzima commit-ove tvoje grane i ponovo ih primenjuje na vrh grane main, kao da si počeo od najnovijeg stanja. Commit-ovi dobijaju nove hash-eve, a stari ostaju sivi na mapi. Posle toga je merge u main običan fast-forward.',
+        '`git rebase main` uzima commit-ove tvoje grane i ponovo ih primenjuje na vrh grane main, kao da je rad počeo od najnovijeg stanja. Commit-ovi dobijaju nove hash-eve, a stari ostaju sivi na mapi. Posle toga je merge u main običan fast-forward.',
       analogy:
         'Kao kad liniju koja se odvajala sa stare stanice premestiš da kreće sa poslednje: putanja je ista, polazište novo.',
       task: 'Stojiš na grani galerija. Prebaci je na vrh grane main sa `git rebase main`, pa pređi na main i spoji u nju galeriju (biće fast-forward).',
@@ -517,9 +517,9 @@ export const sr = {
     commitDone:
       'Napravljen je commit {hash}: snimak svih fajlova iz staging area. Grana {branch} sada pokazuje na njega.',
     commitNothing: 'Nema šta da se commit-uje. Prvo izmeni fajl i dodaj ga sa git add.',
-    commitEmptyMessage: 'Poruka commit-a ne sme biti prazna. Napiši kratko šta si promenio.',
+    commitEmptyMessage: 'Poruka commit-a ne sme biti prazna. Napiši kratko šta je promenjeno.',
     commitNeedsMessage:
-      'Napiši poruku uz commit: git commit -m "Šta si promenio". Pravi git bi ovde otvorio editor.',
+      'Napiši poruku uz commit: git commit -m "Šta je promenjeno". Pravi git bi ovde otvorio editor.',
     noCommitsYet: 'Još nema nijednog commit-a, pa nema ni istorije za prikaz.',
     branchCreated:
       'Napravljena je grana {branch}. To je samo nova oznaka na istom commit-u; i dalje si na staroj grani.',
@@ -532,8 +532,8 @@ export const sr = {
       'Grana {branch} ima commit-ove koji nisu spojeni nigde. Ako je ipak brišeš, koristi git branch -D.',
     branchDeleteCurrent: 'Ne možeš da obrišeš granu na kojoj stojiš. Prvo pređi na drugu.',
     branchNotFound: 'Takva grana ili commit ne postoji. Spisak grana daje git branch.',
-    switched: 'Prešao si na granu {branch}. Fajlovi u folderu sada izgledaju kao na toj grani.',
-    switchedNew: 'Napravljena je grana {branch} i odmah si prešao na nju.',
+    switched: 'Sada si na grani {branch}. Fajlovi u folderu sada izgledaju kao na toj grani.',
+    switchedNew: 'Napravljena je grana {branch} i odmah si na njoj.',
     alreadyOnBranch: 'Već si na grani {branch}.',
     switchInvalidRef: 'Grana {ref} ne postoji. Novu granu pravi git switch -c {ref}.',
     switchLocalChanges:
@@ -542,11 +542,11 @@ export const sr = {
       'Nepraćeni fajl ({files}) bi bio pregažen. Obriši ga, preimenuj ili ga dodaj i commit-uj.',
     checkoutNoMatch: 'Ne postoji ni grana ni commit ni fajl {ref}.',
     unknownCommand: 'Komanda {command} ne postoji u ovoj igri. Otkucaj help za spisak.',
-    unknownCommandSuggest: 'Komanda {command} ne postoji. Da li si mislio {suggestion}?',
+    unknownCommandSuggest: 'Komanda {command} ne postoji. Možda je trebalo {suggestion}?',
     shellNoFolders:
       'U igri radiš u jednom folderu (pekara), bez podfoldera, pa {command} ovde ne treba.',
     shellNoEditor: 'Fajl menjaš klikom na njega u listi fajlova, ili komandom echo "tekst" > fajl.',
-    unknownGitCommand: 'Git ne zna komandu {command}. Da li si mislio git {suggestion}?',
+    unknownGitCommand: 'Git ne zna komandu {command}. Možda je trebalo git {suggestion}?',
     unknownGitCommandNoSuggest:
       'Git ne zna komandu {command}. Spisak komandi koje igra zna daje help.',
     commitUnquoted:
@@ -556,7 +556,7 @@ export const sr = {
       'Komanda {command} još nije deo igre. Pravi git je ima, ali je ovde nećemo vežbati.',
     shellNoSuchFile: 'Fajl {file} ne postoji. Proveri ime sa ls.',
     shellInvalidName: 'Ime fajla {file} nije dozvoljeno. U igri nema foldera, samo obični fajlovi.',
-    parseError: 'Komanda nije potpuna. Proveri da li si zatvorio navodnike.',
+    parseError: 'Komanda nije potpuna. Proveri da li su navodnici zatvoreni.',
     help: 'Git: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset, rebase, rm. Fajlovi: touch, echo "tekst" > fajl, cat, ls, rm, clear. Tab dopunjava komande, grane i fajlove. Objašnjenja i primere svake komande daje knjiga u gornjoj traci.',
     mergeAlreadyUpToDate: 'Grana {branch} je već sadržana u tvojoj grani. Nema šta da se spoji.',
     mergeFastForward:
