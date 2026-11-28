@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GitRepo } from '../../engine'
 import { t } from '../../i18n'
@@ -24,7 +24,7 @@ function Stations({ layout }: { layout: GraphLayout }) {
   return (
     <AnimatePresence initial={false}>
       {layout.nodes.map((n) => (
-        <motion.g
+        <m.g
           key={n.hash}
           initial={{ scale: 0, opacity: 0, x: n.x, y: n.y }}
           animate={{ scale: 1, opacity: 1, x: n.x, y: n.y }}
@@ -50,7 +50,7 @@ function Stations({ layout }: { layout: GraphLayout }) {
           <text className="station-subject" y={STATION_R + 38} textAnchor="middle">
             {n.subject.length > 15 ? `${n.subject.slice(0, 14)}…` : n.subject}
           </text>
-        </motion.g>
+        </m.g>
       ))}
     </AnimatePresence>
   )
@@ -62,7 +62,7 @@ function Lines({ layout }: { layout: GraphLayout }) {
       {layout.edges.map((e) =>
         e.ghost ? (
           // Ghost lines fade in; pathLength would override their dash pattern.
-          <motion.path
+          <m.path
             key={`${e.id}-ghost`}
             d={e.d}
             className="line line-ghost"
@@ -72,7 +72,7 @@ function Lines({ layout }: { layout: GraphLayout }) {
             transition={{ opacity: { duration: 0.3 }, d: slide }}
           />
         ) : (
-          <motion.path
+          <m.path
             key={e.id}
             d={e.d}
             className="line"
@@ -98,7 +98,7 @@ function Labels({ layout }: { layout: GraphLayout }) {
         const w = labelWidth(l.branch)
         const y = node.y - STATION_R - 14 - LABEL_H - l.stack * (LABEL_H + LABEL_GAP)
         return (
-          <motion.g
+          <m.g
             key={l.branch}
             initial={{ opacity: 0, x: node.x - w / 2, y: y + 8 }}
             animate={{ opacity: 1, x: node.x - w / 2, y }}
@@ -115,7 +115,7 @@ function Labels({ layout }: { layout: GraphLayout }) {
             >
               {l.branch}
             </text>
-          </motion.g>
+          </m.g>
         )
       })}
     </AnimatePresence>
@@ -128,7 +128,7 @@ function PendingMerge({ layout }: { layout: GraphLayout }) {
   return (
     <AnimatePresence initial={false}>
       {pending && (
-        <motion.g
+        <m.g
           key="pending"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -159,7 +159,7 @@ function PendingMerge({ layout }: { layout: GraphLayout }) {
           >
             {t('graph.merging')}
           </text>
-        </motion.g>
+        </m.g>
       )}
     </AnimatePresence>
   )
@@ -176,12 +176,7 @@ function YouAreHere({ layout }: { layout: GraphLayout }) {
   // Near the left edge the tag slides right so it stays inside the map; its pointer does not.
   const shift = Math.max(0, w / 2 + 8 - node.x)
   return (
-    <motion.g
-      initial={false}
-      animate={{ x: node.x, y: node.y }}
-      transition={slide}
-      aria-hidden="true"
-    >
+    <m.g initial={false} animate={{ x: node.x, y: node.y }} transition={slide} aria-hidden="true">
       {node.merge ? (
         <rect
           x={-INTERCHANGE_W / 2 - 7}
@@ -199,7 +194,7 @@ function YouAreHere({ layout }: { layout: GraphLayout }) {
       <text x={shift} y={top + 19} textAnchor="middle" className="here-text">
         {text}
       </text>
-    </motion.g>
+    </m.g>
   )
 }
 

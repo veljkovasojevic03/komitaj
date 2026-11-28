@@ -1,4 +1,4 @@
-import { MotionConfig } from 'motion/react'
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { LevelScreen } from './level/LevelScreen'
 import { PhoneNotice } from './PhoneNotice'
 import { useRoute } from './route'
@@ -25,9 +25,13 @@ export function App() {
   // reducedMotion="user": with prefers-reduced-motion, movement is skipped and
   // state changes appear instantly, so the graph still shows every change.
   return (
-    <MotionConfig reducedMotion="user">
-      <PhoneNotice />
-      <Screen />
-    </MotionConfig>
+    // LazyMotion with `m` components ships only the animation features the map
+    // uses (no drag or layout animations); `strict` flags any full `motion.*`.
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <PhoneNotice />
+        <Screen />
+      </MotionConfig>
+    </LazyMotion>
   )
 }
