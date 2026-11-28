@@ -8,15 +8,16 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 5 (levels 7-12) done and confirmed, not pushed yet. Phase 6 (sandbox, Tab completion,
-smarter errors, settings, sound, phone view, accessibility): built and tested, waiting for the
-user's confirmation and a yes to push both phases. Next: Phase 7 (launch polish).**
+**Phase 7 (launch polish): README, link previews, performance and cross-browser checks done; waiting
+for the user's final QA playthrough and a yes to push. After that the MVP is complete; next is the
+post-MVP Phase 8 (fake GitHub), planned with the user first.**
 Work one phase at a time; wait for user confirmation before starting the next.
 
 ## Stack
 
 Vite 8 + React 19 + TypeScript 6.0 (not 7: typescript-eslint supports `<6.1`), Motion 14 (`motion/react`),
-Zustand 5, custom SVG graph, custom terminal component, Vitest 5, Playwright (Chromium), ESLint 10 (flat
+Zustand 5, custom SVG graph, custom terminal component, Vitest 5, Playwright (Chromium in CI; Firefox,
+WebKit and Edge locally), ESLint 10 (flat
 config) + Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`), no library.
 
 ## Structure
@@ -28,7 +29,8 @@ src/ui/       React components and styles (graph/ layout + SVG map, terminal/, f
               screens/ home + level select, store.ts game state, progress.ts, route.ts hash routes,
               theme.css tokens, app.css + screens.css, explain.ts maps engine codes to Serbian text)
 src/i18n/     sr.ts (source of truth for keys), t() / format()
-scripts/      dev scripts (screenshot.mjs: play scenarios and capture screenshots of a running app)
+scripts/      dev scripts against a running app: screenshot.mjs (review shots), readme-media.mjs
+              (docs/images + demo GIF, needs ffmpeg), og-image.mjs (public/og.png, touch icon)
 PRODUCT.md, DESIGN.md, .impeccable/  product context, design system, design direction contract
 tests/e2e/    Playwright tests (run against the production build)
 tests/git-compare/  real-git harness + scenarios (vitest.git-compare.config.ts)
@@ -44,6 +46,7 @@ Unit tests sit next to the code as `*.test.ts`.
 | `npm run dev`                     | dev server (http://localhost:5173/komitaj/)                      |
 | `npm test`                        | Vitest unit tests                                                |
 | `npm run e2e`                     | Playwright e2e (builds, then serves via `vite preview` on :4173) |
+| `npm run e2e:browsers`            | the same in Chromium, Firefox, WebKit and Edge                   |
 | `npm run build`                   | typecheck + production build to `dist/`                          |
 | `npm run lint` / `npm run format` | ESLint / Prettier                                                |
 | `npm run git-compare`             | engine vs real git CLI on every scenario (needs git on PATH)     |
