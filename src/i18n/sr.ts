@@ -26,6 +26,10 @@ export const sr = {
     soundHelp: 'Kratki tonovi za commit, merge, konflikt i rešen nivo.',
     progress: 'Napredak',
     progressNone: 'Još nema rešenih nivoa.',
+    language: 'Jezik',
+    languageHelp: 'Menja sve tekstove odjednom; igra ostaje tamo gde si.',
+    languageSr: 'Srpski',
+    languageEn: 'English',
   },
   ref: {
     open: 'Komande',

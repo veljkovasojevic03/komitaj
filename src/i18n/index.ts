@@ -1,3 +1,4 @@
+import { en } from './en'
 import { sr } from './sr'
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> }
@@ -12,11 +13,26 @@ type Leaves<T, Prefix extends string = ''> = {
 /** Every valid translation key, e.g. `'app.tagline'`. Typos are compile errors. */
 export type TranslationKey = Leaves<Dictionary>
 
-const dictionaries: Record<string, Dictionary> = { sr }
+export type Language = 'sr' | 'en'
+export const LANGUAGES: readonly Language[] = ['sr', 'en']
+
+const dictionaries: Record<Language, Dictionary> = { sr, en }
+let language: Language = 'sr'
 let current: Dictionary = sr
 
-export function setLanguage(lang: keyof typeof dictionaries): void {
-  current = dictionaries[lang] ?? sr
+export function setLanguage(lang: Language): void {
+  language = lang
+  current = dictionaries[lang]
+}
+
+export function getLanguage(): Language {
+  return language
+}
+
+/** The game's language for a browser: Serbian for the languages it reads easily, else English. */
+export function languageFor(preferred: readonly string[]): Language {
+  const first = preferred[0]?.toLowerCase() ?? ''
+  return /^(sr|hr|bs|sh|cnr|me)(-|$)/.test(first) ? 'sr' : 'en'
 }
 
 /** Look up a key and fill `{name}` placeholders from `params`. */
