@@ -2,16 +2,19 @@
 // hashes (players write their own messages, so their hashes always differ).
 
 import {
+  addServerRepo,
   createRepo,
   getCommit,
   headCommit,
   parseCommand,
   run,
+  runAs,
   type CommandResult,
   type Hash,
+  type Identity,
   type RepoState,
 } from '../engine'
-import type { GoalSpec, Level } from './types'
+import type { GoalSpec, Level, SetupStep } from './types'
 
 export type GoalAspect =
   'repo' | 'graph' | 'branches' | 'head' | 'index' | 'worktree' | 'used' | 'resolved'
@@ -141,8 +144,36 @@ export function playCommands(start: RepoState, commands: readonly string[]): Rep
   return state
 }
 
+/** The colleague: own folder and identity, same server and clock as the player. */
+export const KOLEGA: Identity = { name: 'Kolega', email: 'kolega@example.com', tzOffset: 60 }
+
+/** Everyone in a level: the player and the scripted colleague. */
+export interface World {
+  player: RepoState
+  kolega: RepoState
+}
+
+/** Run one setup step as the player or the colleague; a failing one is a bug in the level data. */
+export function playStep(world: World, step: SetupStep): World {
+  if (typeof step === 'string') return { ...world, player: playCommands(world.player, [step]) }
+  const { me, other, result } = runAs(world.player, world.kolega, step.kolega)
+  if (result.exitCode !== 0 && !countsAsMove(result)) {
+    throw new Error(`level command failed (${result.exitCode}): kolega: ${step.kolega}`)
+  }
+  return { player: me, kolega: other }
+}
+
+export function startWorld(level: Level): World {
+  const { path, worktree, server = [], commands = [] } = level.setup
+  let player = createRepo({ path, worktree })
+  for (const url of server) player = addServerRepo(player, url)
+  let world: World = { player, kolega: createRepo({ path: '/home/kolega', identity: KOLEGA }) }
+  for (const step of commands) world = playStep(world, step)
+  return world
+}
+
 export function startState(level: Level): RepoState {
-  return playCommands(createRepo({ worktree: level.setup.worktree }), level.setup.commands ?? [])
+  return startWorld(level).player
 }
 
 export function targetState(level: Level): RepoState {

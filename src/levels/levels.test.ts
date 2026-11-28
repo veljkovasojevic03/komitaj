@@ -10,6 +10,7 @@ import {
   solutionMoves,
   starsFor,
   startState,
+  startWorld,
   targetState,
 } from './goal'
 import { levels } from './index'
@@ -245,5 +246,32 @@ describe.each(levels.map((level) => [level.id, level] as const))('level %s', (_,
 describe('level registry', () => {
   it('has unique ids', () => {
     expect(new Set(levels.map((l) => l.id)).size).toBe(levels.length)
+  })
+})
+
+describe('level setup with a colleague', () => {
+  it('runs colleague steps in their own folder on the shared server', () => {
+    const url = 'https://depo.komitaj/kifla/pekara.git'
+    const level = {
+      id: 'init',
+      setup: {
+        path: '/home/ti',
+        server: [url],
+        commands: [
+          { kolega: `git clone ${url}` },
+          { kolega: 'echo a > a.txt' },
+          { kolega: 'git add .' },
+          { kolega: 'git commit -m A' },
+          { kolega: 'git push' },
+          `git clone ${url}`,
+        ],
+      },
+      goal: {},
+      solution: [],
+    } satisfies Level
+    const { player, kolega } = startWorld(level)
+    expect(player.path).toBe('/home/ti/pekara')
+    expect(player.git!.branches.main).toBe(kolega.git!.branches.main)
+    expect(player.worktree).toEqual({ 'a.txt': 'a\n' })
   })
 })

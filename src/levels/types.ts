@@ -29,13 +29,20 @@ export interface GoalSpec {
   resolved?: boolean
 }
 
+/** A setup step: a command for the player, or one the colleague runs in their own folder. */
+export type SetupStep = string | { kolega: string }
+
 export interface Level {
   id: LevelId
   /** The repository before the level starts. */
   setup: {
+    /** Folder the player starts in (default `/home/ti/pekara`); `/home/ti` for a clone. */
+    path?: string
     worktree?: Record<string, string>
+    /** Empty repositories created on the server (Depo) first, by URL. */
+    server?: string[]
     /** Run through the engine in order; each must succeed. */
-    commands?: string[]
+    commands?: SetupStep[]
   }
   goal: GoalSpec
   /** Commands that solve the level; shown by hint 3 and used by the tests. */
