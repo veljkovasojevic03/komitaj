@@ -218,6 +218,14 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 - **Stations** pop in with a spring; **lines** draw in along their path in 0.4s; **labels** and the **"Vi ste ovde" marker** slide to their new place in 0.35s (ease-out). With reduced motion the new state appears at once.
 - Branch labels stack above their station, the current branch closest; the "Vi ste ovde" tag sits on top of the stack.
 - Each station shows its 7-character hash and a short commit subject (truncated with an ellipsis).
+- **Remote-tracking labels** (`origin/main`): Map White fill, a 2px dashed outline in the lane colour and Ink text, stacked above the local labels. Commits that only the server has (after `git fetch`) continue the local line when they are ahead of it, otherwise they get their own lane. The legend gains an "origin" entry only when such labels exist.
+
+### Depo (the hosting site)
+
+- The game's stand-in for GitHub, named "Depo" (a train depot), with its own look and never GitHub's branding; every view says "Depo je naš GitHub u igri".
+- **Tab:** when a level has a server, the files panel becomes two tabs, "Fajlovi | Depo" (underlined Ink tab for the selected one, arrow keys switch). A push switches to the Depo tab, so the site update and the map change are seen together.
+- **Compact view:** the depot mark (an Ink shed with a track), the owner / name in mono, a 130px map of the server's history (no "Vi ste ovde": nobody stands on the server), the newest commit with its author, and a small "Proširi" button.
+- **Proširi:** a modal dialog (Esc or the backdrop closes it) with the clone address, a branch choice (the default one tagged "glavna"), a large map, the branch's files (click to read one) and its first-parent history.
 
 ### Terminal (departure board)
 

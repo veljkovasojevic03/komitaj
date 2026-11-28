@@ -8,15 +8,17 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) in progress; part 1 done
-(committed locally, not pushed), parts 2-5 not started:**
+**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) in progress: part 1 done and
+pushed, part 2 done (committed locally, not pushed), parts 3-5 not started:**
 
 1. Done: engine remotes (clone, remote, fetch, push, pull, config pull.\*), `origin/*`, tracking,
    rejected push; `tests/git-compare/scenarios-remote.ts` against real bare repos. Colleague:
    `runAs` in the engine, `{ kolega: '...' }` setup steps and `setup.server` in levels. `git pull`
    on divergent branches behaves like git 2.53 (fails without `--no-rebase`/`--rebase`/config).
    Mid-level colleague actions (e.g. a push while the player works) are still to come with part 3.
-2. UI: `origin/*` markers on the map; the site "Depo" (own transit look, never GitHub's branding;
+2. Done: `origin/*` labels on the map (dashed outline); `src/ui/depo/` (Depo tab next to Files,
+   compact view + "Proširi" dialog); sandbox start "Projekta na Depou"; Tab completion for
+   remotes. Original plan: `origin/*` markers on the map; the site "Depo" (own transit look, never GitHub's branding;
    the UI says plainly it stands in for GitHub, e.g. "Depo je naš GitHub u igri") as a tab
    "Fajlovi | Depo" next to the files panel, plus a "Proširi" full-view overlay (Esc closes); not
    a browser tab, so push → site update → map change are seen together.
@@ -42,7 +44,7 @@ config) + Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`),
 ```
 src/engine/   pure TS git simulator (no React/DOM/Node imports; enforced by ESLint)
 src/levels/   one data file per level (NN-id.ts) + registry (index.ts) + goal.ts (matcher, stars)
-src/ui/       React components and styles (graph/ layout + SVG map, terminal/, files/, level/,
+src/ui/       React components and styles (graph/ layout + SVG map, terminal/, files/, depo/ (the Depo site), level/,
               screens/ home + level select, store.ts game state, progress.ts, route.ts hash routes,
               theme.css tokens, app.css + screens.css, explain.ts maps engine codes to Serbian text)
 src/i18n/     sr.ts (source of truth for keys), t() / format()
