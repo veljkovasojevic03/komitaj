@@ -1,10 +1,11 @@
 import type { Ctx } from '../context'
 import { blobHash, getBlob, shortHash, sortedNames } from '../objects'
-import { commitEntries, headCommit, isAncestor, resolveRevision } from '../repo'
+import { commitEntries, headCommit, isAncestor, remoteTrackingName, resolveRevision } from '../repo'
 import type { Hash } from '../types'
 import { createBranch } from './branch'
 import { walkCommits } from './log'
 import { oneLine } from './shared'
+import { trackingLines } from './tracking'
 
 /**
  * Move HEAD to `target` and update index + worktree like git's two-way merge:
@@ -161,6 +162,7 @@ function attach(ctx: Ctx, name: string, from: Hash | null): void {
   const repo = ctx.repo
   repo.head = { kind: 'branch', name }
   repo.detachedAt = null
+  repo.detachedRef = null
   const to = repo.branches[name] ?? null
   if (to && from !== to) ctx.emit({ type: 'headMoved', from, to })
   ctx.emit({ type: 'headAttached', branch: name })
@@ -171,6 +173,7 @@ function switchToBranch(ctx: Ctx, name: string): void {
   if (repo.head.kind === 'branch' && repo.head.name === name) {
     ctx.out(...carriedChanges(ctx))
     ctx.err(`Already on '${name}'`)
+    ctx.out(...trackingLines(repo, name))
     ctx.explain('alreadyOnBranch', { branch: name })
     return
   }
@@ -181,6 +184,7 @@ function switchToBranch(ctx: Ctx, name: string): void {
   leaveDetached(ctx, target)
   attach(ctx, name, from)
   ctx.err(`Switched to branch '${name}'`)
+  ctx.out(...trackingLines(repo, name))
   explainUnlessWarned(ctx, 'switched', { branch: name })
 }
 
@@ -192,10 +196,15 @@ function switchToNewBranch(ctx: Ctx, name: string, startPoint?: string): void {
     attach(ctx, name, from)
   } else {
     const before = { ...repo.branches }
+    const upstreams = { ...repo.upstreams }
     const hash = createBranch(ctx, name, startPoint)
     if (hash === null) return
     if (!moveHeadTo(ctx, hash)) {
       repo.branches = before
+      repo.upstreams = upstreams
+      // git creates the branch only after the switch succeeds: no tracking to report.
+      const tracking = `branch '${name}' set up to track`
+      ctx.output = ctx.output.filter((o) => !o.text.startsWith(tracking))
       ctx.events = ctx.events.filter((e) => e.type !== 'branchCreated')
       return
     }
@@ -240,10 +249,23 @@ function detachAt(ctx: Ctx, target: Hash, typed: string, withAdvice: boolean): v
   if (wasOnBranch && withAdvice) ctx.err(...detachAdvice(typed))
   repo.head = { kind: 'detached', hash: target }
   repo.detachedAt = target
+  repo.detachedRef = typed in repo.branches ? null : remoteTrackingName(repo, typed)
   ctx.err(`HEAD is now at ${oneLine(ctx, target)}`)
   if (from !== target) ctx.emit({ type: 'headMoved', from, to: target })
   ctx.emit({ type: 'headDetached', hash: target })
   explainUnlessWarned(ctx, 'detached', { hash: shortHash(target) })
+}
+
+/**
+ * `git switch meni` without a local `meni`: if exactly one remote has it, git
+ * creates `meni` tracking `origin/meni` (checkout.guess / --guess).
+ */
+function guessRemoteBranch(ctx: Ctx, name: string): string | null {
+  const repo = ctx.repo
+  const matches = Object.keys(repo.remotes)
+    .map((remote) => `${remote}/${name}`)
+    .filter((ref) => ref in repo.remoteBranches)
+  return matches.length === 1 ? matches[0] : null
 }
 
 export function gitSwitch(ctx: Ctx, args: string[]): void {
@@ -283,6 +305,23 @@ export function gitSwitch(ctx: Ctx, args: string[]): void {
     switchToBranch(ctx, first)
     return
   }
+  const guess = guessRemoteBranch(ctx, first)
+  if (guess) {
+    switchToNewBranch(ctx, first, guess)
+    return
+  }
+  if (remoteTrackingName(ctx.repo, first)) {
+    ctx.fail(
+      128,
+      'switchNeedsDetach',
+      [
+        `fatal: a branch is expected, got remote branch '${first}'`,
+        'hint: If you want to detach HEAD at the commit, try again with the --detach option.',
+      ],
+      { ref: first },
+    )
+    return
+  }
   if (resolveRevision(ctx.repo, first)) {
     ctx.fail(
       128,
@@ -320,6 +359,7 @@ export function gitCheckout(ctx: Ctx, args: string[]): void {
   if (!detach && typed === 'HEAD') {
     // `git checkout HEAD` keeps the current branch and only reports local changes.
     ctx.out(...carriedChanges(ctx))
+    if (ctx.repo.head.kind === 'branch') ctx.out(...trackingLines(ctx.repo, ctx.repo.head.name))
     return
   }
   if (!detach && typed in ctx.repo.branches) {
@@ -329,6 +369,11 @@ export function gitCheckout(ctx: Ctx, args: string[]): void {
   const target = resolveRevision(ctx.repo, typed)
   if (target) {
     detachAt(ctx, target, typed, !detach)
+    return
+  }
+  const guess = detach ? null : guessRemoteBranch(ctx, typed)
+  if (guess) {
+    switchToNewBranch(ctx, typed, guess)
     return
   }
   if (typed in ctx.repo.index) {

@@ -3,7 +3,7 @@
 import type { Ctx } from '../context'
 import { getCommit, shortHash, writeCommit } from '../objects'
 import { commitEntries, headCommit } from '../repo'
-import type { Hash } from '../types'
+import type { Hash, Identity } from '../types'
 
 /** Write a commit at the current clock and advance the clock. */
 export function createCommit(
@@ -11,14 +11,17 @@ export function createCommit(
   tree: Hash,
   parents: Hash[],
   message: string,
-  authorTime = ctx.state.clock,
+  author: { who: Identity; time: number } = { who: ctx.state.identity, time: ctx.state.clock },
 ): Hash {
-  const hash = writeCommit(
-    ctx.repo,
-    { tree, parents, message, authorTime, committerTime: ctx.state.clock },
-    ctx.state.identity,
-  )
-  return hash
+  return writeCommit(ctx.repo, {
+    tree,
+    parents,
+    message,
+    author: author.who,
+    authorTime: author.time,
+    committer: ctx.state.identity,
+    committerTime: ctx.state.clock,
+  })
 }
 
 export function tickClock(ctx: Ctx): void {

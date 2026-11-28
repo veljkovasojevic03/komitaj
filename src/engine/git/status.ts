@@ -1,7 +1,7 @@
 import type { Ctx } from '../context'
-import { computeStatus, headCommit, type Status, type UnmergedCode } from '../repo'
-import { shortHash } from '../objects'
+import { computeStatus, detachedWhere, headCommit, type Status, type UnmergedCode } from '../repo'
 import type { GitRepo } from '../types'
+import { trackingLines } from './tracking'
 
 const LABELS = { A: 'new file:', M: 'modified:', D: 'deleted:', R: 'renamed:' } as const
 
@@ -27,8 +27,10 @@ export function longStatus(repo: GitRepo, status: Status, forCommit = false): st
   lines.push(
     repo.head.kind === 'branch'
       ? `On branch ${repo.head.name}`
-      : `HEAD detached ${repo.head.hash === repo.detachedAt ? 'at' : 'from'} ${shortHash(repo.detachedAt ?? repo.head.hash)}`,
+      : `HEAD detached ${detachedWhere(repo)}`,
   )
+  const tracking = repo.head.kind === 'branch' ? trackingLines(repo, repo.head.name) : []
+  if (tracking.length) lines.push(...tracking, '')
   if (unborn) lines.push('', forCommit ? 'Initial commit' : 'No commits yet', '')
   if (repo.merge) {
     if (status.unmerged.length) {

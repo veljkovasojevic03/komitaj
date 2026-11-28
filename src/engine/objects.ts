@@ -2,7 +2,7 @@
 // "<type> <size>\0<body>"), so the comparison harness can match hashes 1:1.
 
 import { sha1 } from './sha1'
-import type { CommitObject, GitRepo, Hash, Identity } from './types'
+import type { CommitObject, GitObject, GitRepo, Hash, Identity } from './types'
 
 const encoder = new TextEncoder()
 
@@ -64,20 +64,41 @@ export function formatTimezone(offsetMinutes: number): string {
   return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}${String(abs % 60).padStart(2, '0')}`
 }
 
-export function writeCommit(
-  repo: GitRepo,
-  commit: Omit<CommitObject, 'type'>,
-  who: Identity,
-): Hash {
-  const sign = (time: number) =>
+export function writeCommit(repo: GitRepo, commit: Omit<CommitObject, 'type'>): Hash {
+  const sign = (who: Identity, time: number) =>
     `${who.name} <${who.email}> ${time} ${formatTimezone(who.tzOffset)}`
   const text =
     `tree ${commit.tree}\n` +
     commit.parents.map((p) => `parent ${p}\n`).join('') +
-    `author ${sign(commit.authorTime)}\ncommitter ${sign(commit.committerTime)}\n\n${commit.message}`
+    `author ${sign(commit.author, commit.authorTime)}\n` +
+    `committer ${sign(commit.committer, commit.committerTime)}\n\n${commit.message}`
   const hash = hashObject('commit', encoder.encode(text))
-  repo.objects[hash] ??= { type: 'commit', ...commit, parents: [...commit.parents] }
+  repo.objects[hash] ??= {
+    type: 'commit',
+    ...commit,
+    parents: [...commit.parents],
+    author: { ...commit.author },
+    committer: { ...commit.committer },
+  }
   return hash
+}
+
+/** Copy `tips` and every object they reference that `to` lacks (what fetch and push send). */
+export function copyObjects(
+  from: Record<Hash, GitObject>,
+  to: Record<Hash, GitObject>,
+  tips: Hash[],
+): void {
+  const stack = [...tips]
+  while (stack.length) {
+    const hash = stack.pop()!
+    if (hash in to) continue
+    const obj = from[hash]
+    if (!obj) throw new Error(`missing object: ${hash}`)
+    to[hash] = structuredClone(obj)
+    if (obj.type === 'commit') stack.push(obj.tree, ...obj.parents)
+    else if (obj.type === 'tree') stack.push(...Object.values(obj.entries))
+  }
 }
 
 export function getCommit(repo: GitRepo, hash: Hash): CommitObject {

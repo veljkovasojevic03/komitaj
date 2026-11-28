@@ -19,6 +19,9 @@ export interface CommitObject {
   tree: Hash
   parents: Hash[]
   message: string
+  /** Who wrote the change; a rebase keeps it, like the author time. */
+  author: Identity
+  committer: Identity
   /** Unix seconds. They differ for rebased commits (author time is kept). */
   authorTime: number
   committerTime: number
@@ -46,6 +49,27 @@ export interface RepoState {
   worktree: Record<string, string>
   /** Null until `git init`. */
   git: GitRepo | null
+  /**
+   * The fake hosting server ("Depo"): bare repositories by URL. Everyone in a
+   * level shares it; `runAs` copies it between the player and a colleague.
+   */
+  server: Record<string, ServerRepo>
+  /** `git config --global` values (only the keys the engine understands). */
+  config: Record<string, string>
+}
+
+/** A bare repository on the server: objects and branches, no working tree. */
+export interface ServerRepo {
+  objects: Record<Hash, GitObject>
+  branches: Record<string, Hash>
+  /** Branch the server's HEAD names (what `git clone` checks out). */
+  head: string
+}
+
+/** branch.<name>.remote and branch.<name>.merge (as a branch name). */
+export interface Upstream {
+  remote: string
+  branch: string
 }
 
 export interface GitRepo {
@@ -62,6 +86,18 @@ export interface GitRepo {
   origHead: Hash | null
   /** Commit HEAD was detached at (for "HEAD detached at/from"). */
   detachedAt: Hash | null
+  /** Remote-tracking branch HEAD was detached at by name (`origin/x`), shown instead of the hash. */
+  detachedRef: string | null
+  /** Remote name -> URL (remote.<name>.url, standard fetch refspec). */
+  remotes: Record<string, string>
+  /** Remote-tracking branches by short name, e.g. `origin/main`. */
+  remoteBranches: Record<string, Hash>
+  /** refs/remotes/<remote>/HEAD: remote name -> branch name it points to. */
+  remoteHeads: Record<string, string>
+  /** Upstream (tracking) configuration per local branch. */
+  upstreams: Record<string, Upstream>
+  /** Repository-local `git config` values. */
+  config: Record<string, string>
 }
 
 export interface UnmergedEntry {
@@ -100,6 +136,11 @@ export type EngineEvent =
   | { type: 'indexChanged'; paths: string[] }
   | { type: 'worktreeChanged'; paths: string[] }
   | { type: 'clearTerminal' }
+  | { type: 'cloned'; url: string; path: string }
+  /** A remote-tracking branch (`origin/main`) was created, moved or deleted. */
+  | { type: 'remoteBranchMoved'; name: string; from: Hash | null; to: Hash | null }
+  /** A branch on the server was created, moved or deleted by a push. */
+  | { type: 'serverBranchMoved'; url: string; branch: string; from: Hash | null; to: Hash | null }
 
 /**
  * Codes the UI maps to Serbian explanations (the engine has no i18n).
@@ -181,6 +222,48 @@ export type ExplanationCode =
   | 'rebaseDirty'
   | 'rebaseConflictUnsupported'
   | 'badRevision'
+  | 'cloneDone'
+  | 'cloneEmpty'
+  | 'cloneNoRepo'
+  | 'cloneDestExists'
+  | 'cloneInsideRepo'
+  | 'cloneNeedsUrl'
+  | 'remoteList'
+  | 'remoteAdded'
+  | 'remoteExists'
+  | 'remoteRemoved'
+  | 'remoteNotFound'
+  | 'remoteNoRepo'
+  | 'noRemote'
+  | 'fetchDone'
+  | 'fetchUpToDate'
+  | 'pushDone'
+  | 'pushUpToDate'
+  | 'pushRejectedFetchFirst'
+  | 'pushRejectedNonFastForward'
+  | 'pushNoUpstream'
+  | 'pushNoSuchRef'
+  | 'pushDeleted'
+  | 'pushDeleteMissing'
+  | 'pushDetached'
+  | 'pushUpstreamMismatch'
+  | 'pullFastForward'
+  | 'pullMerged'
+  | 'pullConflict'
+  | 'pullRebased'
+  | 'pullUpToDate'
+  | 'pullDivergent'
+  | 'pullNotFastForward'
+  | 'pullNoUpstream'
+  | 'pullRebaseDirty'
+  | 'pullNoRemoteRef'
+  | 'pullUnmerged'
+  | 'trackingSetUp'
+  | 'upstreamUnset'
+  | 'configSet'
+  | 'configValue'
+  | 'configUnset'
+  | 'configUnsupported'
 
 export interface CommandResult {
   state: RepoState

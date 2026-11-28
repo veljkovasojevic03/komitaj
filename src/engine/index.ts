@@ -1,6 +1,6 @@
 // Komitaj engine: a pure TypeScript git simulator (no React, DOM or Node imports).
 
-export { createRepo, GIT_SUBCOMMANDS, run, writeFile } from './run'
+export { addServerRepo, createRepo, GIT_SUBCOMMANDS, PLAYER, run, runAs, writeFile } from './run'
 export { SHELL_COMMANDS } from './shell'
 export type { RepoOptions } from './run'
 export { parseCommand } from './parse'

@@ -11,12 +11,13 @@ import { gitMerge } from './git/merge'
 import { gitRebase } from './git/rebase'
 import { gitReset } from './git/reset'
 import { gitRevert } from './git/revert'
+import { gitClone, gitConfig, gitFetch, gitPull, gitPush, gitRemote } from './git/remote'
 import { gitRm } from './git/rm'
 import { gitStatus } from './git/status'
 import { gitCheckout, gitSwitch } from './git/switch'
 import { parseCommand } from './parse'
 import { isValidFileName, runShell, SHELL_COMMANDS } from './shell'
-import type { CommandResult, RepoState } from './types'
+import type { CommandResult, Identity, RepoState } from './types'
 
 type GitCommand = (ctx: Ctx, args: string[]) => void
 
@@ -35,7 +36,16 @@ const GIT_COMMANDS: Record<string, GitCommand> = {
   reset: gitReset,
   rebase: gitRebase,
   rm: gitRm,
+  clone: gitClone,
+  remote: gitRemote,
+  fetch: gitFetch,
+  push: gitPush,
+  pull: gitPull,
+  config: gitConfig,
 }
+
+/** Commands that work outside a repository (they create one or check themselves). */
+const WITHOUT_REPO = ['init', 'clone', 'config']
 
 /** Git subcommands the engine simulates (for Tab completion). */
 export const GIT_SUBCOMMANDS = Object.keys(GIT_COMMANDS)
@@ -48,12 +58,6 @@ const KNOWN_GIT_COMMANDS = [
   'cherry-pick',
   'tag',
   'show',
-  'fetch',
-  'pull',
-  'push',
-  'clone',
-  'remote',
-  'config',
   'reflog',
   'blame',
   'bisect',
@@ -66,17 +70,39 @@ const KNOWN_GIT_COMMANDS = [
 export interface RepoOptions {
   path?: string
   worktree?: Record<string, string>
+  identity?: Identity
 }
+
+export const PLAYER: Identity = { name: 'Ti', email: 'ti@example.com', tzOffset: 60 }
 
 export function createRepo(options: RepoOptions = {}): RepoState {
   return {
     path: options.path ?? '/home/ti/pekara',
-    identity: { name: 'Ti', email: 'ti@example.com', tzOffset: 60 },
+    identity: { ...(options.identity ?? PLAYER) },
     clock: 1768467600, // 2026-01-15 10:00:00 +0100
     clockStep: 60,
     worktree: { ...options.worktree },
     git: null,
+    server: {},
+    config: {},
   }
+}
+
+/** Create an empty repository on the server, as if made on the hosting site. */
+export function addServerRepo(state: RepoState, url: string, head = 'main'): RepoState {
+  const next = structuredClone(state)
+  next.server[url] ??= { objects: {}, branches: {}, head }
+  return next
+}
+
+/**
+ * Run `input` as someone else (a colleague with their own folder) who shares
+ * the server and the clock with `me`. Returns both updated states.
+ */
+export function runAs(me: RepoState, other: RepoState, input: string) {
+  const result = run({ ...other, server: me.server, clock: Math.max(me.clock, other.clock) }, input)
+  const them = result.state
+  return { me: { ...me, server: them.server, clock: them.clock }, other: them, result }
 }
 
 function editDistance(a: string, b: string): number {
@@ -149,7 +175,7 @@ function runGit(ctx: Ctx, args: string[]): void {
     else ctx.fail(1, 'unknownGitCommandNoSuggest', lines, { command: sub })
     return
   }
-  if (sub !== 'init' && !ctx.state.git) {
+  if (!WITHOUT_REPO.includes(sub) && !ctx.state.git) {
     ctx.fail(128, 'notARepo', [
       'fatal: not a git repository (or any of the parent directories): .git',
     ])

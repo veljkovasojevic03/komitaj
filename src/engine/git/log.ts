@@ -1,7 +1,7 @@
 import type { Ctx } from '../context'
-import { formatTimezone, getCommit, shortHash, sortedNames } from '../objects'
-import { headCommit } from '../repo'
-import type { GitRepo, Hash, Identity } from '../types'
+import { compareNames, formatTimezone, getCommit, shortHash } from '../objects'
+import { headCommit, remoteHeadTarget, resolveRevision } from '../repo'
+import type { GitRepo, Hash } from '../types'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -15,18 +15,40 @@ export function formatDate(timestamp: number, tzOffset: number): string {
   return `${DAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()} ${time} ${d.getUTCFullYear()} ${formatTimezone(tzOffset)}`
 }
 
-/** Ref names pointing at `hash`, formatted like `(HEAD -> main, feature)`. */
+/**
+ * Ref names pointing at `hash`, formatted like `(HEAD -> main, origin/main)`.
+ * git lists refs in reverse order of their full names (refs/remotes/... before
+ * refs/heads/...), with HEAD and its branch first.
+ */
 export function decoration(repo: GitRepo, hash: Hash): string {
-  const names: string[] = []
   const attached = repo.head.kind === 'branch' ? repo.head.name : null
-  if (headCommit(repo) === hash) {
-    names.push(attached && repo.branches[attached] === hash ? `HEAD -> ${attached}` : 'HEAD')
-  }
-  // git lists the other branches in reverse name order.
-  for (const name of sortedNames(Object.keys(repo.branches)).reverse()) {
-    if (repo.branches[name] === hash && name !== attached) names.push(name)
-  }
+  const refs: [string, string][] = [
+    ...Object.keys(repo.branches)
+      .filter((b) => repo.branches[b] === hash && b !== attached)
+      .map((b): [string, string] => [`refs/heads/${b}`, b]),
+    ...Object.keys(repo.remoteBranches)
+      .filter((r) => repo.remoteBranches[r] === hash)
+      .map((r): [string, string] => [`refs/remotes/${r}`, r]),
+    ...Object.keys(repo.remoteHeads)
+      .filter((r) => {
+        const target = remoteHeadTarget(repo, r)
+        return target !== null && repo.remoteBranches[target] === hash
+      })
+      .map((r): [string, string] => [`refs/remotes/${r}/HEAD`, `${r}/HEAD`]),
+  ]
+  const names = refs.sort(([a], [b]) => compareNames(b, a)).map(([, short]) => short)
+  if (headCommit(repo) === hash) names.unshift(attached ? `HEAD -> ${attached}` : 'HEAD')
   return names.length ? ` (${names.join(', ')})` : ''
+}
+
+/** Tips `--all` starts from: HEAD, branches and remote-tracking branches. */
+export function allTips(repo: GitRepo): Hash[] {
+  const head = headCommit(repo)
+  return [
+    ...(head ? [head] : []),
+    ...Object.values(repo.branches),
+    ...Object.values(repo.remoteBranches),
+  ]
 }
 
 /** Commits reachable from `starts`, newest first (by commit time, then discovery). */
@@ -45,8 +67,9 @@ export function walkCommits(repo: GitRepo, starts: Hash[]): Hash[] {
   return result
 }
 
-function formatFull(repo: GitRepo, hash: Hash, who: Identity): string[] {
+function formatFull(repo: GitRepo, hash: Hash): string[] {
   const c = getCommit(repo, hash)
+  const who = c.author
   const lines = [`commit ${hash}${decoration(repo, hash)}`]
   if (c.parents.length > 1) lines.push(`Merge: ${c.parents.map(shortHash).join(' ')}`)
   lines.push(
@@ -66,6 +89,7 @@ export function gitLog(ctx: Ctx, args: string[]): void {
   let oneline = false
   let all = false
   let limit = Infinity
+  const revs: string[] = []
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
     if (arg === '--oneline') oneline = true
@@ -73,6 +97,7 @@ export function gitLog(ctx: Ctx, args: string[]): void {
     else if (arg === '-n' && i + 1 < args.length) limit = Number(args[++i])
     else if (/^-n?\d+$/.test(arg)) limit = Number(arg.replace(/^-n?/, ''))
     else if (arg.startsWith('--max-count=')) limit = Number(arg.slice(12))
+    else if (!arg.startsWith('-')) revs.push(arg)
     else {
       ctx.fail(128, 'unsupported', [`fatal: unrecognized argument: ${arg}`], {
         command: `git log ${arg}`,
@@ -81,12 +106,33 @@ export function gitLog(ctx: Ctx, args: string[]): void {
     }
   }
 
+  const starts: Hash[] = []
+  for (const rev of revs) {
+    const hash = resolveRevision(repo, rev)
+    if (hash) {
+      starts.push(hash)
+      continue
+    }
+    if (rev in ctx.state.worktree || rev in repo.index) {
+      // Limiting the log to files is not part of the game.
+      ctx.fail(1, 'unsupported', [], { command: `git log ${rev}` })
+      return
+    }
+    ctx.fail(
+      128,
+      'badRevision',
+      [
+        `fatal: ambiguous argument '${rev}': unknown revision or path not in the working tree.`,
+        "Use '--' to separate paths from revisions, like this:",
+        "'git <command> [<revision>...] -- [<file>...]'",
+      ],
+      { ref: rev },
+    )
+    return
+  }
   const head = headCommit(repo)
-  const starts = all
-    ? [...(head ? [head] : []), ...Object.values(repo.branches)]
-    : head
-      ? [head]
-      : []
+  if (all) starts.push(...allTips(repo))
+  else if (!revs.length && head) starts.push(head)
   if (starts.length === 0) {
     const branch = repo.head.kind === 'branch' ? repo.head.name : 'HEAD'
     ctx.fail(128, 'noCommitsYet', [
@@ -105,6 +151,6 @@ export function gitLog(ctx: Ctx, args: string[]): void {
   }
   commits.forEach((h, i) => {
     if (i > 0) ctx.out('')
-    ctx.out(...formatFull(repo, h, ctx.state.identity))
+    ctx.out(...formatFull(repo, h))
   })
 }

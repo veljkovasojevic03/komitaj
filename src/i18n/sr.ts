@@ -557,7 +557,7 @@ export const sr = {
     shellNoSuchFile: 'Fajl {file} ne postoji. Proveri ime sa ls.',
     shellInvalidName: 'Ime fajla {file} nije dozvoljeno. U igri nema foldera, samo obični fajlovi.',
     parseError: 'Komanda nije potpuna. Proveri da li su navodnici zatvoreni.',
-    help: 'Git: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset, rebase, rm. Fajlovi: touch, echo "tekst" > fajl, cat, ls, rm, clear. Tab dopunjava komande, grane i fajlove. Objašnjenja i primere svake komande daje knjiga u gornjoj traci.',
+    help: 'Git: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset, rebase, rm, clone, remote, fetch, push, pull, config. Fajlovi: touch, echo "tekst" > fajl, cat, ls, rm, clear. Tab dopunjava komande, grane i fajlove. Objašnjenja i primere svake komande daje knjiga u gornjoj traci.',
     mergeAlreadyUpToDate: 'Grana {branch} je već sadržana u tvojoj grani. Nema šta da se spoji.',
     mergeFastForward:
       'Fast-forward: tvoja grana je samo pomerena napred do {to}. Novi commit nije potreban.',
@@ -601,5 +601,71 @@ export const sr = {
     rebaseConflictUnsupported:
       'Rebase na {onto} bi napravio konflikt kod commit-a {hash}, a to igra još ne podržava. Ništa nije promenjeno.',
     badRevision: 'Ne postoji commit {ref}.',
+    cloneDone:
+      'Projekat je kloniran sa {url} u folder {dir}: stigla je cela istorija, a grana {branch} prati origin/{branch}. Udaljeni repozitorijum se sada zove origin.',
+    cloneEmpty:
+      'Kloniran je prazan repozitorijum u folder {dir}. Grana {branch} već prati origin/{branch}, pa prvi git push ne traži -u.',
+    cloneNoRepo: 'Na Depou ne postoji repozitorijum {url}. Proveri adresu.',
+    cloneDestExists: 'Ovde već postoji {dir}, pa git ne želi da ga pregazi.',
+    cloneInsideRepo: 'Već si u repozitorijumu. U igri se klonira iz praznog foldera, van projekta.',
+    cloneNeedsUrl: 'Reci šta kloniraš: git clone adresa-repozitorijuma.',
+    remoteList:
+      'Ovo su udaljeni repozitorijumi (remote) koje ovaj projekat poznaje. Sa -v se vide i adrese.',
+    remoteAdded:
+      'Dodat je remote {remote} sa adresom {url}. Ništa još nije poslato ni preuzeto: to rade git push i git fetch.',
+    remoteExists: 'Remote {remote} već postoji. Adrese vidiš sa git remote -v.',
+    remoteRemoved:
+      'Remote {remote} je uklonjen, zajedno sa njegovim {remote}/* granama. Na samom Depou se ništa nije promenilo.',
+    remoteNotFound: 'Ne postoji remote {remote}. Spisak daje git remote.',
+    remoteNoRepo:
+      'Git ne može da nađe repozitorijum {remote}. Proveri ime remote-a (git remote -v) i adresu.',
+    noRemote: 'Ovaj projekat nema nijedan remote. Dodaj ga sa git remote add origin adresa.',
+    fetchDone:
+      'Preuzete su novosti sa {remote}. Promenile su se samo {remote}/* grane; tvoje grane i fajlovi su netaknuti.',
+    fetchUpToDate: 'Na {remote} nema ničeg novog. Tvoje {remote}/* grane su već ažurne.',
+    pushDone:
+      'Commit-ovi su poslati na {remote}: grana {branch} na Depou sada pokazuje isto što i tvoja.',
+    pushUpToDate: 'Depo već ima sve što i ti. Nema šta da se pošalje.',
+    pushRejectedFetchFirst:
+      'Push je odbijen: na Depou je grana {branch} dobila commit-ove koje ti nemaš (verovatno od kolege). Prvo ih preuzmi sa git pull, pa ponovo git push.',
+    pushRejectedNonFastForward:
+      'Push je odbijen: tvoja grana {branch} i ona na Depou su se razišle. Spoji ih sa git pull, pa ponovo git push.',
+    pushNoUpstream:
+      'Grana {branch} još ne prati nijednu granu na Depou. Prvi put je pošalji sa git push -u {remote} {branch}; posle je dovoljno git push.',
+    pushNoSuchRef: 'Ne postoji lokalna grana {ref} koju bi git poslao.',
+    pushDeleted:
+      'Grana {branch} je obrisana sa Depoa. Tvoja lokalna grana (ako je imaš) i dalje postoji.',
+    pushDeleteMissing: 'Na Depou nema grane {branch}, pa nema šta da se obriše.',
+    pushDetached:
+      'HEAD nije na grani, pa git ne zna koju granu da pošalje. Pređi na granu ili napravi novu.',
+    pushUpstreamMismatch:
+      'Grana {branch} prati granu drugog imena ({upstream}). Za takav push navedi ime: git push origin HEAD:ime.',
+    pullFastForward:
+      'Preuzeti su novi commit-ovi sa {remote}/{branch} i tvoja grana je pomerena napred (fast-forward). Fajlovi su ažurirani.',
+    pullMerged:
+      'Pull je preuzeo commit-ove sa {remote}/{branch} i spojio ih sa tvojim u novi merge commit. Sada možeš git push.',
+    pullConflict:
+      'Pull je preuzeo commit-ove, ali ista mesta u {files} menjate i ti i kolega. Reši konflikt, pa git add i git commit.',
+    pullRebased:
+      'Pull je preuzeo commit-ove sa {remote}/{branch}, a tvoji commit-ovi su ponovo primenjeni povrh njih. Istorija je prava linija.',
+    pullUpToDate: 'Na {remote}/{branch} nema ničeg što već nemaš.',
+    pullDivergent:
+      'I ti i Depo imate nove commit-ove. Git traži da izabereš način spajanja: git pull --no-rebase (merge commit) ili git pull --rebase (prava linija).',
+    pullNotFastForward:
+      'Grane su se razišle, pa fast-forward nije moguć. Probaj git pull --no-rebase ili git pull --rebase.',
+    pullNoUpstream:
+      'Git ne zna sa koje grane da povuče. Navedi je (git pull origin {branch}) ili je podesi sa git push -u.',
+    pullRebaseDirty:
+      'Imaš necommit-ovane izmene. Pull sa rebase-om traži čist folder: prvo commit-uj.',
+    pullNoRemoteRef: 'Na Depou nema grane {branch}.',
+    pullUnmerged: 'Prethodni merge još nije završen. Reši konflikt i commit-uj pre novog pull-a.',
+    trackingSetUp:
+      'Grana {branch} sada prati {upstream}: git status pokazuje koliko je ispred ili iza, a git pull i git push znaju kuda.',
+    upstreamUnset: 'Grana {branch} više ne prati nijednu udaljenu granu.',
+    configSet: 'Podešavanje {key} je sada {value}.',
+    configValue: 'Podešavanje {key} ima vrednost {value}.',
+    configUnset: 'Podešavanje {key} je uklonjeno.',
+    configUnsupported:
+      'Igra pamti samo pull.rebase i pull.ff. Pravi git ima mnogo više podešavanja ({key} je jedno od njih).',
   },
 } as const

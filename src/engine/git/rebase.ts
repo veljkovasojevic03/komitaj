@@ -8,6 +8,7 @@ import {
   isAncestor,
   mergeBase,
   resolveRevision,
+  upstreamRef,
 } from '../repo'
 import { isCleanMerge, mergeTrees } from '../treemerge'
 import type { Hash } from '../types'
@@ -27,6 +28,21 @@ function patchKey(ctx: Ctx, hash: Hash): string {
   )
 }
 
+/** git's refusal to rebase with local changes; null when the tree is clean. */
+export function dirtyRebaseLines(ctx: Ctx, action: string): string[] | null {
+  const status = computeStatus(ctx.state, ctx.repo)
+  const unstaged = status.unstaged.length > 0 || status.unmerged.length > 0
+  const staged = status.staged.length > 0
+  if (!unstaged && !staged) return null
+  const lines = unstaged
+    ? [
+        `error: cannot ${action}: You have unstaged changes.`,
+        ...(staged ? ['error: additionally, your index contains uncommitted changes.'] : []),
+      ]
+    : [`error: cannot ${action}: Your index contains uncommitted changes.`]
+  return [...lines, 'error: Please commit or stash them.']
+}
+
 export function gitRebase(ctx: Ctx, args: string[]): void {
   const repo = ctx.repo
   if (args.some((a) => ['--continue', '--abort', '--skip'].includes(a))) {
@@ -35,11 +51,15 @@ export function gitRebase(ctx: Ctx, args: string[]): void {
     })
     return
   }
-  if (args.length !== 1 || args[0].startsWith('-')) {
+  // Without an argument git rebases onto the upstream.
+  const branch = currentBranch(repo)
+  const upstream = branch ? upstreamRef(repo, branch) : null
+  const typed =
+    args.length === 0 && upstream && upstream in repo.remoteBranches ? upstream : args[0]
+  if (args.length > 1 || !typed || typed.startsWith('-')) {
     ctx.fail(1, 'unsupported', [], { command: `git rebase ${args.join(' ')}` })
     return
   }
-  const typed = args[0]
   const onto = resolveRevision(repo, typed)
   if (!onto) {
     ctx.fail(128, 'rebaseBadUpstream', [`fatal: invalid upstream '${typed}'`], { ref: typed })
@@ -50,21 +70,17 @@ export function gitRebase(ctx: Ctx, args: string[]): void {
     ctx.fail(1, 'unsupported', [], { command: 'git rebase' })
     return
   }
-
-  const status = computeStatus(ctx.state, repo)
-  const unstaged = status.unstaged.length > 0 || status.unmerged.length > 0
-  const staged = status.staged.length > 0
-  if (unstaged || staged) {
-    const lines = unstaged
-      ? [
-          'error: cannot rebase: You have unstaged changes.',
-          ...(staged ? ['error: additionally, your index contains uncommitted changes.'] : []),
-        ]
-      : ['error: cannot rebase: Your index contains uncommitted changes.']
-    ctx.fail(1, 'rebaseDirty', [...lines, 'error: Please commit or stash them.'])
+  const dirty = dirtyRebaseLines(ctx, 'rebase')
+  if (dirty) {
+    ctx.fail(1, 'rebaseDirty', dirty)
     return
   }
+  rebaseOnto(ctx, head, onto, typed)
+}
 
+/** Replay HEAD's own commits onto `onto`; `typed` names it in explanations. */
+export function rebaseOnto(ctx: Ctx, head: Hash, onto: Hash, typed: string): void {
+  const repo = ctx.repo
   const branch = currentBranch(repo)
   const where = branch ? `refs/heads/${branch}` : 'detached HEAD'
   const base = mergeBase(repo, head, onto)
@@ -110,7 +126,10 @@ export function gitRebase(ctx: Ctx, args: string[]): void {
     }
     const tree = writeTree(repo, result.entries)
     if (tree === getCommit(repo, tip).tree) continue // already upstream: dropped
-    const hash = createCommit(ctx, tree, [tip], commit.message, commit.authorTime)
+    const hash = createCommit(ctx, tree, [tip], commit.message, {
+      who: commit.author,
+      time: commit.authorTime,
+    })
     created.push(hash)
     mapping[pick] = hash
     tip = hash

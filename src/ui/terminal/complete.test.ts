@@ -20,7 +20,7 @@ describe('complete', () => {
   it('completes commands and git subcommands', () => {
     expect(complete('gi', repo)).toEqual({ value: 'git ', options: [] })
     expect(complete('git sw', repo)).toEqual({ value: 'git switch ', options: [] })
-    expect(complete('git re', repo).options).toEqual(['revert', 'reset', 'rebase'])
+    expect(complete('git re', repo).options).toEqual(['revert', 'reset', 'rebase', 'remote'])
     expect(complete('git re', repo).value).toBe('git re')
     expect(complete('c', repo).options).toEqual(['cat', 'clear'])
   })
