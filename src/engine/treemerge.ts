@@ -3,7 +3,7 @@
 
 import { merge3 } from './merge3'
 import { getBlob, sortedNames, writeBlob } from './objects'
-import type { GitRepo, Hash, UnmergedEntry } from './types'
+import type { Hash, ObjectStore, UnmergedEntry } from './types'
 
 export interface TreeMergeResult {
   /** Resolved index entries (stage 0) for the merged tree. */
@@ -16,7 +16,7 @@ export interface TreeMergeResult {
 }
 
 export function mergeTrees(
-  repo: GitRepo,
+  repo: ObjectStore,
   base: Record<string, Hash>,
   ours: Record<string, Hash>,
   theirs: Record<string, Hash>,

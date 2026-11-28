@@ -2,6 +2,7 @@
 // `RepoState.server` (bare repositories by URL), plus the few config keys they read.
 
 import type { Ctx } from '../context'
+import { login, repoName } from '../depo'
 import { copyObjects, getBlob, shortHash, sortedNames } from '../objects'
 import {
   commitEntries,
@@ -483,6 +484,22 @@ export function gitPush(ctx: Ctx, args: string[]): void {
   const remote = openRemote(ctx, remoteArg)
   if (!remote) return
   const { server, url } = remote
+
+  // Like GitHub, the Depo lets only its writers push; anyone may clone and fetch.
+  const who = login(ctx.state.identity)
+  if (server.writers && !server.writers.includes(who)) {
+    const { owner, name } = repoName(url)
+    ctx.fail(
+      128,
+      'pushDenied',
+      [
+        `remote: Permission to ${owner}/${name}.git denied to ${who}.`,
+        `fatal: unable to access '${url}/': The requested URL returned error: 403`,
+      ],
+      { owner },
+    )
+    return
+  }
 
   for (const ref of refs) {
     const old = server.branches[ref.dst]

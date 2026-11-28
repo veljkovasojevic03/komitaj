@@ -79,6 +79,19 @@ messages (and therefore every hash) is the same on both sides.
   same name (`-u` sets it up). Refspecs are local branch names, `HEAD`, `src:dst`, `:dst` and
   `--delete`. No `--force`, `--tags` or pushing commit ids. Rejections distinguish "fetch first"
   (the server tip is unknown locally) from "non-fast-forward", with git 2.53's hints.
+- **Write access.** A server repository may list its `writers` (Depo logins: an identity's
+  name in lower case). Anyone may clone and fetch; a push from someone else fails with exit
+  code 128 and GitHub's https answer (`remote: Permission to <owner>/<name>.git denied to <login>.`
+  and `fatal: unable to access '<url>/': The requested URL returned error: 403`). A local bare
+  repository has no such check, so this case has no git-compare scenario; the lines follow
+  GitHub's documented output.
+- **The Depo site is not git.** Pull requests, reviews, the Merge button and forks
+  (`src/engine/depo.ts`) are site actions with their own entry point, not commands. Merge
+  always makes a merge commit (like GitHub's default "Create a merge commit"), with the message
+  `Merge pull request #<n> from <owner>/<branch>`, a blank line and the title; author and
+  committer are whoever clicks it (GitHub commits as "GitHub"). It is refused on a conflict and,
+  when the repository requires a review, until an approval. A fork copies the objects and
+  branches to `https://depo.komitaj/<login>/<name>.git`.
 - **`git pull`** is fetch + merge or rebase, like git 2.53: a fast-forward always works, while
   divergent branches need `--no-rebase`, `--rebase`, `--ff-only` or `pull.rebase` / `pull.ff`
   config, and without them fail with git's "Need to specify how to reconcile divergent

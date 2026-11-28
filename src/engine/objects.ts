@@ -2,7 +2,7 @@
 // "<type> <size>\0<body>"), so the comparison harness can match hashes 1:1.
 
 import { sha1 } from './sha1'
-import type { CommitObject, GitObject, GitRepo, Hash, Identity } from './types'
+import type { CommitObject, GitObject, Hash, Identity, ObjectStore } from './types'
 
 const encoder = new TextEncoder()
 
@@ -40,13 +40,13 @@ export function sortedNames(names: Iterable<string>): string[] {
   return [...names].sort(compareNames)
 }
 
-export function writeBlob(repo: GitRepo, content: string): Hash {
+export function writeBlob(repo: ObjectStore, content: string): Hash {
   const hash = hashObject('blob', encoder.encode(content))
   repo.objects[hash] ??= { type: 'blob', content }
   return hash
 }
 
-export function writeTree(repo: GitRepo, entries: Record<string, Hash>): Hash {
+export function writeTree(repo: ObjectStore, entries: Record<string, Hash>): Hash {
   const body = concat(
     sortedNames(Object.keys(entries)).flatMap((name) => [
       encoder.encode(`100644 ${name}\0`),
@@ -64,7 +64,7 @@ export function formatTimezone(offsetMinutes: number): string {
   return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}${String(abs % 60).padStart(2, '0')}`
 }
 
-export function writeCommit(repo: GitRepo, commit: Omit<CommitObject, 'type'>): Hash {
+export function writeCommit(repo: ObjectStore, commit: Omit<CommitObject, 'type'>): Hash {
   const sign = (who: Identity, time: number) =>
     `${who.name} <${who.email}> ${time} ${formatTimezone(who.tzOffset)}`
   const text =
@@ -101,19 +101,19 @@ export function copyObjects(
   }
 }
 
-export function getCommit(repo: GitRepo, hash: Hash): CommitObject {
+export function getCommit(repo: ObjectStore, hash: Hash): CommitObject {
   const obj = repo.objects[hash]
   if (obj?.type !== 'commit') throw new Error(`not a commit: ${hash}`)
   return obj
 }
 
-export function getTreeEntries(repo: GitRepo, hash: Hash): Record<string, Hash> {
+export function getTreeEntries(repo: ObjectStore, hash: Hash): Record<string, Hash> {
   const obj = repo.objects[hash]
   if (obj?.type !== 'tree') throw new Error(`not a tree: ${hash}`)
   return obj.entries
 }
 
-export function getBlob(repo: GitRepo, hash: Hash): string {
+export function getBlob(repo: ObjectStore, hash: Hash): string {
   const obj = repo.objects[hash]
   if (obj?.type !== 'blob') throw new Error(`not a blob: ${hash}`)
   return obj.content

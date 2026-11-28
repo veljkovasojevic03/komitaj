@@ -58,12 +58,49 @@ export interface RepoState {
   config: Record<string, string>
 }
 
+/** Anything that holds git objects: a repository or a server repository. */
+export interface ObjectStore {
+  objects: Record<Hash, GitObject>
+}
+
 /** A bare repository on the server: objects and branches, no working tree. */
 export interface ServerRepo {
   objects: Record<Hash, GitObject>
   branches: Record<string, Hash>
   /** Branch the server's HEAD names (what `git clone` checks out). */
   head: string
+  /** Logins allowed to push (see `login`); everyone when missing. */
+  writers?: string[]
+  /** A pull request needs an approving review before it can be merged. */
+  requireReview?: boolean
+  /** URL of the repository this one is a fork of. */
+  forkOf?: string
+  /** Pull requests into this repository, numbered from 1. */
+  pulls?: PullRequest[]
+}
+
+/** A request to merge `head` (in `from`, a fork, or this repo) into `base`. */
+export interface PullRequest {
+  number: number
+  title: string
+  /** URL of the repository the head branch lives in. */
+  from: string
+  head: string
+  base: string
+  /** Login of the author. */
+  author: string
+  state: 'open' | 'merged'
+  reviews: Review[]
+  /** The merge commit, once merged. */
+  merged?: Hash
+}
+
+export interface Review {
+  /** Login of the reviewer. */
+  author: string
+  verdict: 'approve' | 'changes'
+  /** What the reviewer wrote; levels give an i18n key the UI translates. */
+  comment: string
 }
 
 /** branch.<name>.remote and branch.<name>.merge (as a branch name). */
@@ -139,8 +176,12 @@ export type EngineEvent =
   | { type: 'cloned'; url: string; path: string }
   /** A remote-tracking branch (`origin/main`) was created, moved or deleted. */
   | { type: 'remoteBranchMoved'; name: string; from: Hash | null; to: Hash | null }
-  /** A branch on the server was created, moved or deleted by a push. */
+  /** A branch on the server was created, moved or deleted by a push or a merged pull request. */
   | { type: 'serverBranchMoved'; url: string; branch: string; from: Hash | null; to: Hash | null }
+  /** Something happened to a pull request on the Depo. */
+  | { type: 'pullChanged'; url: string; number: number; change: 'opened' | 'reviewed' | 'merged' }
+  /** A repository was forked on the Depo. */
+  | { type: 'forked'; url: string; fork: string }
 
 /**
  * Codes the UI maps to Serbian explanations (the engine has no i18n).
@@ -239,6 +280,7 @@ export type ExplanationCode =
   | 'fetchUpToDate'
   | 'pushDone'
   | 'pushUpToDate'
+  | 'pushDenied'
   | 'pushRejectedFetchFirst'
   | 'pushRejectedNonFastForward'
   | 'pushNoUpstream'

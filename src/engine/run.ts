@@ -17,7 +17,7 @@ import { gitStatus } from './git/status'
 import { gitCheckout, gitSwitch } from './git/switch'
 import { parseCommand } from './parse'
 import { isValidFileName, runShell, SHELL_COMMANDS } from './shell'
-import type { CommandResult, Identity, RepoState } from './types'
+import type { CommandResult, Identity, RepoState, ServerRepo } from './types'
 
 type GitCommand = (ctx: Ctx, args: string[]) => void
 
@@ -89,9 +89,14 @@ export function createRepo(options: RepoOptions = {}): RepoState {
 }
 
 /** Create an empty repository on the server, as if made on the hosting site. */
-export function addServerRepo(state: RepoState, url: string, head = 'main'): RepoState {
+export function addServerRepo(
+  state: RepoState,
+  url: string,
+  options: Pick<ServerRepo, 'writers' | 'requireReview'> & { head?: string } = {},
+): RepoState {
   const next = structuredClone(state)
-  next.server[url] ??= { objects: {}, branches: {}, head }
+  const { head = 'main', ...rules } = options
+  next.server[url] ??= { objects: {}, branches: {}, head, pulls: [], ...rules }
   return next
 }
 

@@ -8,7 +8,7 @@ import {
   shortHash,
   sortedNames,
 } from './objects'
-import type { GitRepo, Hash, RepoState, UnmergedEntry } from './types'
+import type { GitRepo, Hash, ObjectStore, RepoState, UnmergedEntry } from './types'
 
 export function headCommit(repo: GitRepo): Hash | null {
   return repo.head.kind === 'detached' ? repo.head.hash : (repo.branches[repo.head.name] ?? null)
@@ -122,7 +122,7 @@ export function detachedWhere(repo: GitRepo): string {
 }
 
 /** True if `ancestor` is reachable from `descendant` (or equal to it). */
-export function isAncestor(repo: GitRepo, ancestor: Hash, descendant: Hash): boolean {
+export function isAncestor(repo: ObjectStore, ancestor: Hash, descendant: Hash): boolean {
   const seen = new Set<Hash>()
   const stack = [descendant]
   while (stack.length) {
@@ -135,7 +135,7 @@ export function isAncestor(repo: GitRepo, ancestor: Hash, descendant: Hash): boo
   return false
 }
 
-function ancestors(repo: GitRepo, start: Hash): Set<Hash> {
+function ancestors(repo: ObjectStore, start: Hash): Set<Hash> {
   const seen = new Set<Hash>()
   const stack = [start]
   while (stack.length) {
@@ -148,7 +148,7 @@ function ancestors(repo: GitRepo, start: Hash): Set<Hash> {
 }
 
 /** Best common ancestor of two commits (the newest one if there are several). */
-export function mergeBase(repo: GitRepo, a: Hash, b: Hash): Hash | null {
+export function mergeBase(repo: ObjectStore, a: Hash, b: Hash): Hash | null {
   const fromA = ancestors(repo, a)
   const common = [...ancestors(repo, b)].filter((h) => fromA.has(h))
   const best = common.filter(
