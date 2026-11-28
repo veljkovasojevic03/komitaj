@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { t } from '../i18n'
+import { t, type Language } from '../i18n'
 import { GearIcon } from './icons'
 import { useProgress } from './progress'
 import { ResetProgress } from './ResetProgress'
@@ -42,7 +42,8 @@ function Choice<T extends string>({
 /** The gear button in the top bar and the settings dialog it opens. */
 export function Settings() {
   const dialog = useRef<HTMLDialogElement>(null)
-  const { theme, layout, sound, setTheme, setLayout, setSound } = useSettings()
+  const { language, theme, layout, sound, setLanguage, setTheme, setLayout, setSound } =
+    useSettings()
   const solved = useProgress((s) => Object.keys(s.progress).length)
 
   return (
@@ -72,6 +73,17 @@ export function Settings() {
             {t('settings.close')}
           </button>
         </header>
+        <Choice<Language>
+          name="language"
+          legend={t('settings.language')}
+          value={language}
+          onChange={setLanguage}
+          options={[
+            ['sr', t('settings.languageSr')],
+            ['en', t('settings.languageEn')],
+          ]}
+        />
+        <p className="setting-help">{t('settings.languageHelp')}</p>
         <Choice<ThemeChoice>
           name="theme"
           legend={t('settings.theme')}

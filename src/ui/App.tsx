@@ -3,6 +3,7 @@ import { LevelScreen } from './level/LevelScreen'
 import { PhoneNotice } from './PhoneNotice'
 import { ProjectScreen } from './project/ProjectScreen'
 import { useRoute } from './route'
+import { useSettings } from './settings'
 import { Home } from './screens/Home'
 import { LevelSelect } from './screens/LevelSelect'
 import { ReferencePage } from './screens/ReferencePage'
@@ -28,6 +29,8 @@ function Screen() {
 }
 
 export function App() {
+  // t() reads the current language; subscribing here re-renders every screen when it changes.
+  useSettings((s) => s.language)
   // reducedMotion="user": with prefers-reduced-motion, movement is skipped and
   // state changes appear instantly, so the graph still shows every change.
   return (

@@ -1,12 +1,18 @@
-// Player settings: theme, map side and sound. Each is a per-browser
+// Player settings: language, theme, map side and sound. Each is a per-browser
 // convenience in localStorage; the game works the same without storage.
 
 import { create } from 'zustand'
+import { languageFor, setLanguage, t, type Language } from '../i18n'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
 export type Layout = 'graph-left' | 'graph-right'
 
-const KEYS = { theme: 'komitaj.theme', layout: 'komitaj.layout', sound: 'komitaj.sound' }
+const KEYS = {
+  language: 'komitaj.lang',
+  theme: 'komitaj.theme',
+  layout: 'komitaj.layout',
+  sound: 'komitaj.sound',
+}
 
 function read(key: string): string | null {
   try {
@@ -36,20 +42,42 @@ export function applyTheme(theme: ThemeChoice = storedTheme()): void {
   else document.documentElement.dataset.theme = theme
 }
 
+/** The chosen language, else the browser's (see `languageFor`). */
+function storedLanguage(): Language {
+  const value = read(KEYS.language)
+  if (value === 'sr' || value === 'en') return value
+  return languageFor(typeof navigator === 'undefined' ? [] : navigator.languages)
+}
+
+/** Use a language for every text, and tell the page (lang, description) about it. */
+export function applyLanguage(language: Language = storedLanguage()): void {
+  setLanguage(language)
+  document.documentElement.lang = language === 'sr' ? 'sr-Latn' : 'en'
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t('app.tagline'))
+}
+
 interface SettingsState {
+  language: Language
   theme: ThemeChoice
   layout: Layout
   /** Sound effects; off until the player turns them on. */
   sound: boolean
+  setLanguage: (language: Language) => void
   setTheme: (theme: ThemeChoice) => void
   setLayout: (layout: Layout) => void
   setSound: (on: boolean) => void
 }
 
 export const useSettings = create<SettingsState>((set) => ({
+  language: storedLanguage(),
   theme: storedTheme(),
   layout: read(KEYS.layout) === 'graph-right' ? 'graph-right' : 'graph-left',
   sound: read(KEYS.sound) === 'on',
+  setLanguage: (language) => {
+    write(KEYS.language, language)
+    applyLanguage(language)
+    set({ language })
+  },
   setTheme: (theme) => {
     write(KEYS.theme, theme === 'system' ? null : theme)
     applyTheme(theme)
