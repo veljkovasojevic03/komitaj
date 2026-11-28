@@ -58,8 +58,10 @@ export interface Meanwhile {
 /** An empty repository on the Depo, by URL, with its rules. */
 export type ServerSetup = string | ({ url: string } & Pick<ServerRepo, 'writers' | 'requireReview'>)
 
-export interface Level {
-  id: LevelId
+/** Anything played like a level: a level, or one stage of the project. */
+export interface Playable {
+  /** The level id, or `<project>/<stage>` for a project stage. */
+  id: string
   /** The repository before the level starts. */
   setup: {
     /** Folder the player starts in (default `/home/ti/pekara`); `/home/ti` for a clone. */
@@ -81,4 +83,9 @@ export interface Level {
   optimalMoves?: number
   /** Git commands for 2 stars (defaults to optimal + 2). */
   twoStarMoves?: number
+}
+
+/** A level of the game: a Playable with its own texts under `levels.<id>`. */
+export interface Level extends Playable {
+  id: LevelId
 }

@@ -16,7 +16,7 @@ import {
   type Identity,
   type RepoState,
 } from '../engine'
-import type { GoalSpec, Level, SetupStep, Step } from './types'
+import type { GoalSpec, Playable, SetupStep, Step } from './types'
 
 export type GoalAspect =
   | 'repo'
@@ -281,7 +281,7 @@ export function playStep(world: World, step: SetupStep): World {
   return playerStep(world, step)
 }
 
-export function startWorld(level: Pick<Level, 'setup'>): World {
+export function startWorld(level: Pick<Playable, 'setup'>): World {
   const { path, worktree, server = [], commands = [] } = level.setup
   let player = createRepo({ path, worktree })
   for (const repo of server) {
@@ -293,7 +293,7 @@ export function startWorld(level: Pick<Level, 'setup'>): World {
   return world
 }
 
-export function startState(level: Level): RepoState {
+export function startState(level: Playable): RepoState {
   return startWorld(level).player
 }
 
@@ -311,7 +311,7 @@ export interface MeanwhileResult {
  * entry if it waits for that. Entries run in order, one per step.
  */
 export function meanwhileAfter(
-  level: Level,
+  level: Playable,
   world: World,
   fired: readonly number[],
   trigger: string,
@@ -330,7 +330,7 @@ export function meanwhileAfter(
 }
 
 /** Play steps as the player, with the colleague's `meanwhile` entries in between. */
-export function playLevel(level: Level, steps: readonly Step[]): World {
+export function playLevel(level: Playable, steps: readonly Step[]): World {
   let world = startWorld(level)
   let fired: number[] = []
   for (const step of steps) {
@@ -343,11 +343,11 @@ export function playLevel(level: Level, steps: readonly Step[]): World {
 }
 
 /** Every accepted end state: the solution's first, then the alternatives'. */
-export function targetStates(level: Level): RepoState[] {
+export function targetStates(level: Playable): RepoState[] {
   return [level.solution, ...(level.alternatives ?? [])].map((c) => playLevel(level, c).player)
 }
 
-export function targetState(level: Level): RepoState {
+export function targetState(level: Playable): RepoState {
   return playLevel(level, level.solution).player
 }
 
@@ -359,18 +359,18 @@ export function gitSubcommand(input: Step): string | null {
   const [command, sub] = parsed.command.argv
   return command === 'git' && sub ? sub : null
 }
-export function solutionMoves(level: Level): number {
+export function solutionMoves(level: Playable): number {
   return level.solution.filter((c) => gitSubcommand(c) !== null).length
 }
 
-export function optimalMoves(level: Level): number {
+export function optimalMoves(level: Playable): number {
   return level.optimalMoves ?? solutionMoves(level)
 }
 
 export const HINT_STAR_CAP = [3, 3, 2, 1] as const
 
 /** Stars for a finished level: by moves, capped by the deepest hint taken. */
-export function starsFor(level: Level, moves: number, hintsTaken: number): 1 | 2 | 3 {
+export function starsFor(level: Playable, moves: number, hintsTaken: number): 1 | 2 | 3 {
   const optimal = optimalMoves(level)
   const byMoves = moves <= optimal ? 3 : moves <= (level.twoStarMoves ?? optimal + 2) ? 2 : 1
   return Math.min(byMoves, HINT_STAR_CAP[Math.min(hintsTaken, 3)]) as 1 | 2 | 3
