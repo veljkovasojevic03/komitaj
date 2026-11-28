@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { t } from '../../i18n'
 import { promptFor, useGame, type TerminalEntry } from '../store'
+import { complete } from './complete'
 
 /** git colours its own prefixes; everything else stays plain, as in a real terminal. */
 function lineClass(text: string, stream: 'stdout' | 'stderr'): string {
@@ -38,6 +39,7 @@ export function Terminal() {
   const execute = useGame((s) => s.execute)
   const [value, setValue] = useState('')
   const [cursor, setCursor] = useState<number | null>(null)
+  const [options, setOptions] = useState<string[]>([])
   const input = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLOListElement>(null)
 
@@ -50,11 +52,18 @@ export function Terminal() {
   }, [])
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+    // Tab completes only when something is typed, so an empty prompt never traps focus.
+    if (e.key === 'Tab' && !e.shiftKey && value.trim()) {
+      e.preventDefault()
+      const completion = complete(value, repo)
+      setValue(completion.value)
+      setOptions(completion.options)
+    } else if (e.key === 'Enter') {
       e.preventDefault()
       execute(value)
       setValue('')
       setCursor(null)
+      setOptions([])
     } else if (e.key === 'ArrowUp' && history.length) {
       e.preventDefault()
       const next = cursor === null ? history.length - 1 : Math.max(0, cursor - 1)
@@ -85,6 +94,11 @@ export function Terminal() {
           <Entry key={entry.id} entry={entry} />
         ))}
       </ol>
+      {options.length > 0 && (
+        <p className="completions" aria-live="polite">
+          {options.join('  ')}
+        </p>
+      )}
       <div className="terminal-input">
         <label htmlFor="terminal-input" className="prompt">
           {promptFor(repo)}
@@ -93,7 +107,10 @@ export function Terminal() {
           id="terminal-input"
           ref={input}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value)
+            setOptions([])
+          }}
           onKeyDown={onKeyDown}
           placeholder={t('terminal.placeholder')}
           aria-label={t('terminal.inputLabel')}

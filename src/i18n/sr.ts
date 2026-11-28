@@ -45,7 +45,8 @@ export const sr = {
     label: 'Terminal',
     inputLabel: 'Komanda',
     placeholder: 'npr. git status',
-    welcome: 'Dobro došao u pekaru. Otkucaj help za spisak komandi.',
+    welcome:
+      'Ovo je terminal. Otkucaj help za spisak komandi. Tab dopunjava započetu reč, a ↑ i ↓ vraćaju ranije komande.',
   },
   files: {
     label: 'Fajlovi',
@@ -412,7 +413,7 @@ export const sr = {
     shellNoSuchFile: 'Fajl {file} ne postoji. Proveri ime sa ls.',
     shellInvalidName: 'Ime fajla {file} nije dozvoljeno. U igri nema foldera, samo obični fajlovi.',
     parseError: 'Komanda nije potpuna. Proveri da li si zatvorio navodnike.',
-    help: 'Git: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset, rebase, rm. Fajlovi: touch, echo "tekst" > fajl, cat, ls, rm, clear.',
+    help: 'Git: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset, rebase, rm. Fajlovi: touch, echo "tekst" > fajl, cat, ls, rm, clear. Tab dopunjava komande, grane i fajlove.',
     mergeAlreadyUpToDate: 'Grana {branch} je već sadržana u tvojoj grani. Nema šta da se spoji.',
     mergeFastForward:
       'Fast-forward: tvoja grana je samo pomerena napred do {to}. Novi commit nije potreban.',

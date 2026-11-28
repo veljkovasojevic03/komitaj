@@ -402,6 +402,13 @@
   border-color: var(--line-1);
 }
 
+.completions {
+  margin: 0;
+  padding: var(--space-2) var(--space-5) 0;
+  color: var(--board-soft);
+  white-space: pre-wrap;
+}
+
 .terminal-input {
   display: flex;
   align-items: center;

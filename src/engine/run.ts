@@ -37,6 +37,9 @@ const GIT_COMMANDS: Record<string, GitCommand> = {
   rm: gitRm,
 }
 
+/** Git subcommands the engine simulates (for Tab completion). */
+export const GIT_SUBCOMMANDS = Object.keys(GIT_COMMANDS)
+
 /** Real git commands that Komitaj does not simulate (yet); used for suggestions too. */
 const KNOWN_GIT_COMMANDS = [
   'restore',
