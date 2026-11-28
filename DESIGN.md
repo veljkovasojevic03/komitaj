@@ -211,7 +211,7 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 ### Navigation
 
 - **Top bar:** Ink background, wordmark with the two-line mark, red badge, page items and icon buttons; the gear at the right end opens Settings.
-- **Settings dialog:** theme (Kao sistem / Svetla / Tamna), map side and progress as segmented radio groups (real radio inputs, Ink fill for the checked one), a sound checkbox, help text in Ink Soft.
+- **Settings dialog:** language (Srpski / English, each in its own language), theme (Kao sistem / Svetla / Tamna), map side and progress as segmented radio groups (real radio inputs, Ink fill for the checked one), a sound checkbox, help text in Ink Soft.
 
 ### Commit map (signature component)
 

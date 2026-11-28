@@ -1,6 +1,6 @@
 # CLAUDE.md — Komitaj
 
-Komitaj is a free, browser-only game that teaches Git (later GitHub) from zero, in Serbian. The player types
+Komitaj is a free, browser-only game that teaches Git (later GitHub) from zero, in Serbian (and English). The player types
 real git commands into a simulated terminal; a commit graph animates live. Levels have story, intro, task,
 3-step hints, stars; plus a sandbox. No backend: static SPA on GitHub Pages, progress in `localStorage`.
 Full brief: `PROJECT_PROMPT.md` (local only, git-ignored). Talk to the user in Serbian (Latin); code/comments/commits/docs in English.
@@ -8,8 +8,19 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) complete: parts 1-4 pushed,
-part 5 committed locally, not pushed. Next: Phase 9 (English), after the user confirms.**
+**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) done and pushed. Phase 9
+(English) done, committed locally, not pushed:** `src/i18n/en.ts` translates every key (typed
+as `Dictionary`; `i18n.test.ts` checks that each text keeps the Serbian one's `{placeholders}`
+and `` `code` `` spans). Language in Settings ("Srpski | English"), kept in `komitaj.lang`;
+the first visit picks it from the browser (`languageFor`: sr/hr/bs/sh/cnr/me give Serbian,
+everything else English). `applyLanguage` sets `<html lang>` and the description; `App`
+subscribes so every screen re-renders at once, keeping the game state (terminal notes
+already printed stay in their language). The game world stays Serbian in both languages
+(bakery names, file names, commit messages in setups, the login `ti`); English texts gloss
+them where it helps ("torte (cakes)"). Real git output (`realCode`) is shared from sr.ts.
+Playwright runs with `locale: 'sr-RS'`; `tests/e2e/language.spec.ts` covers English.
+
+Phase 8 parts, for reference:
 
 1. Done: engine remotes (clone, remote, fetch, push, pull, config pull.\*), `origin/*`, tracking,
    rejected push; `tests/git-compare/scenarios-remote.ts` against real bare repos. Colleague:
@@ -45,7 +56,7 @@ confirmation before starting the next.
 Vite 8 + React 19 + TypeScript 6.0 (not 7: typescript-eslint supports `<6.1`), Motion 14 (`motion/react`),
 Zustand 5, custom SVG graph, custom terminal component, Vitest 5, Playwright (Chromium in CI; Firefox,
 WebKit and Edge locally), ESLint 10 (flat
-config) + Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`), no library.
+config) + Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`, Serbian + English), no library.
 
 ## Structure
 
@@ -55,8 +66,8 @@ src/levels/   one data file per level (NN-id.ts) + registry (index.ts) + goal.ts
 src/ui/       React components and styles (graph/ layout + SVG map, terminal/, files/, depo/ (the Depo site), level/,
               screens/ home + level select, project/ the final project, store.ts game state,
               progress.ts + projectProgress.ts, route.ts hash routes,
-              theme.css tokens, app.css + screens.css, explain.ts maps engine codes to Serbian text)
-src/i18n/     sr.ts (source of truth for keys), t() / format()
+              theme.css tokens, app.css + screens.css, explain.ts maps engine codes to texts)
+src/i18n/     sr.ts (source of truth for keys), en.ts, t() / format() / setLanguage()
 scripts/      dev scripts against a running app: screenshot.mjs (review shots), readme-media.mjs
               (docs/images + demo GIF, needs ffmpeg), og-image.mjs (public/og.png, touch icon)
 PRODUCT.md, DESIGN.md, .impeccable/  product context, design system, design direction contract
@@ -91,7 +102,8 @@ Unit tests sit next to the code as `*.test.ts`.
 - Edit source files with the Edit tool, not shell one-liners (backticks in bash once ran a real git command).
 - Commit messages containing double quotes: write them to a file and use `git commit -F <file>`
   (PowerShell 5.1 splits quoted text inside here-strings passed to native commands).
-- All user-visible text goes through `t('key')`; never hard-code UI strings in components.
+- All user-visible text goes through `t('key')`; never hard-code UI strings in components. A new
+  key goes into both sr.ts and en.ts (the types and `i18n.test.ts` fail otherwise).
 - Texts addressing the player are gender-neutral: no past-tense forms like "si mislio"/"prešao si";
   use present tense, passive or impersonal forms ("Sada si na grani", "Možda je trebalo git ...").
 - Levels are data files (`src/levels/types.ts`): id, setup (worktree + engine commands), goal aspects,
@@ -115,14 +127,16 @@ Unit tests sit next to the code as `*.test.ts`.
 - Routes (hash): `#/` home, `#/nivoi` level list, `#/nivo/<id>` level, `#/projekat` final
   project, `#/peskovnik` sandbox (`#/dev` is an alias). Progress: `komitaj.progress` in
   localStorage (best stars, then fewest moves), `komitaj.project` for the project's stages.
-- Settings (`src/ui/settings.ts`, gear in the top bar): theme system/light/dark, map side, sound
-  (off by default; Web Audio tones in `sound.ts`), progress reset. Keys `komitaj.theme|layout|sound`.
+- Settings (`src/ui/settings.ts`, gear in the top bar): language, theme system/light/dark, map
+  side, sound (off by default; Web Audio tones in `sound.ts`), progress reset. Keys
+  `komitaj.lang|theme|layout|sound`.
 - Terminal: Tab completes commands, git subcommands, flags, branches and files, but only when the
   prompt has text (an empty prompt lets Tab move focus on). Phones (≤600px) get a dismissible notice
   and a single scrolling column.
 - Accessibility: `tests/e2e/keyboard.spec.ts` plays the whole game with the keyboard only; keep it
   green. Text pairs pass 4.5:1, marks and focus 3:1 (the orange lane line is the one exception).
-- Terminal output mimics real git (English) with a Serbian explanation; UI Serbian Latin.
+- Terminal output mimics real git (English) with an explanation in the UI language; UI Serbian
+  Latin by default, English as the second language.
 - Graph horizontal, left → right, colored lanes. Dark/light themes (system + toggle). Animations ≲0.5 s,
   respect `prefers-reduced-motion`. Sound off by default. Desktop first.
 - Visual world: city transit map; DESIGN.md is the source of truth for tokens and rules (branches =
@@ -132,4 +146,4 @@ Unit tests sit next to the code as `*.test.ts`.
   switch moves into the settings panel in Phase 6.
 - Hosting: GitHub Pages via `.github/workflows/ci.yml` (lint, format, typecheck, unit, git-compare, e2e, then deploy on
   `main`). Vite `base: '/komitaj/'`. Repo: github.com/veljkovasojevic03/komitaj (public, MIT).
-- Out of MVP: fake GitHub (Phase 8), English (Phase 9), rebase conflicts, stash, cherry-pick, tags.
+- Not in the game yet: rebase conflicts, stash, cherry-pick, tags.

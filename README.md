@@ -1,6 +1,6 @@
 # Komitaj
 
-**A free browser game that teaches Git from zero, in Serbian.** You type real git commands into a
+**A free browser game that teaches Git from zero, in Serbian and English.** You type real git commands into a
 terminal, and the repository is drawn as a city transit map: branches are coloured lines, commits
 are stations, merges are interchanges, and HEAD is the red "Vi ste ovde" (you are here) marker.
 
@@ -27,6 +27,8 @@ are stations, merges are interchanges, and HEAD is the red "Vi ste ovde" (you ar
 - **Terminal output that matches real git** (English, as you will see it later), with a Serbian
   explanation under every command, Tab completion and "did you mean" suggestions.
 - **Commit hashes identical to real git**: the engine builds real SHA-1 object ids.
+- **Serbian and English**, switched in the settings at any time (the first visit follows the
+  browser's language).
 - Light and dark themes, optional sound, keyboard-only play, reduced-motion support.
 
 | Level                                             | Merge conflict in the editor (dark theme)                   |
@@ -114,6 +116,7 @@ and no router library: hash routes work on GitHub Pages as they are. Design toke
 3. **Write its texts** in `src/i18n/sr.ts` under `levels.<id>`: `title`, `summary`, `story`,
    `concept`, `analogy`, `task`, `hint1`, `hint2`, `learned` (one point per line), `real` and
    `realCode`. Text in `` `backticks` `` renders as code. A missing field is a type error.
+   Translate them in `src/i18n/en.ts` too (`realCode: real('<id>')` reuses the git output).
 4. **Check the "on your computer" output** (`realCode`) against real git.
 5. **Run the tests.** Nothing to add: `src/levels/levels.test.ts` checks that every level is
    unsolved at the start, solved by its solution with three stars, and has all its texts, and
