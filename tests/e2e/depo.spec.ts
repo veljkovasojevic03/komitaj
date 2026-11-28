@@ -1,0 +1,60 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const URL = 'https://depo.komitaj/kifla/pekara.git'
+
+async function type(page: Page, commands: readonly string[]) {
+  const input = page.getByLabel('Komanda')
+  for (const command of commands) {
+    await input.fill(command)
+    await input.press('Enter')
+  }
+}
+
+test('clone, commit and push: the map and the Depo update together', async ({ page }) => {
+  await page.goto('./#/peskovnik')
+  await page.getByRole('radio', { name: 'Projekta na Depou' }).check()
+  await expect(page.getByText('Preuzmi ga sa Depoa')).toBeVisible()
+
+  // The Depo tab shows the colleague's site before the player has cloned it.
+  await page.getByRole('tab', { name: 'Depo' }).click()
+  const panel = page.getByRole('tabpanel')
+  await expect(panel).toContainText('Depo je naš GitHub u igri.')
+  await expect(panel).toContainText('Cene (Kolega)')
+
+  await type(page, [`git clone ${URL}`])
+  const map = page.getByRole('img', { name: 'Mapa commit-ova', exact: true })
+  await expect(map.locator('.branch-label-remote')).toHaveText(['origin/main', 'origin/meni'])
+
+  await page.getByRole('tab', { name: 'Fajlovi' }).click()
+  await type(page, ['echo "7-20h" > vreme.txt', 'git add .', 'git commit -m "Radno vreme"'])
+  const terminal = page.getByRole('region', { name: 'Terminal' })
+  await type(page, ['git status'])
+  await expect(terminal).toContainText("Your branch is ahead of 'origin/main' by 1 commit.")
+
+  // A push switches to the Depo tab, which now lists the new commit.
+  await type(page, ['git push'])
+  await expect(terminal).toContainText('main -> main')
+  await expect(page.getByRole('tab', { name: 'Depo' })).toHaveAttribute('aria-selected', 'true')
+  await expect(panel).toContainText('Radno vreme (Ti)')
+
+  // "Proširi" shows the files; Esc closes it.
+  await panel.getByRole('button', { name: 'Proširi' }).click()
+  const dialog = page.getByRole('dialog', { name: /pekara/ })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'vreme.txt' }).click()
+  await expect(dialog).toContainText('7-20h')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
+test('the Files and Depo tabs work with the arrow keys', async ({ page }) => {
+  await page.goto('./#/peskovnik')
+  await page.getByRole('radio', { name: 'Projekta na Depou' }).check()
+  const files = page.getByRole('tab', { name: 'Fajlovi' })
+  await files.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('tab', { name: 'Depo' })).toBeFocused()
+  await expect(page.getByRole('tab', { name: 'Depo' })).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('ArrowLeft')
+  await expect(files).toHaveAttribute('aria-selected', 'true')
+})

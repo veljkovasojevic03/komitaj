@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRepo, run, type RepoState } from '../../engine'
+import { addServerRepo, createRepo, run, runAs, type RepoState } from '../../engine'
 import { layoutGraph } from './layout'
 
 function play(commands: string[]): RepoState {
@@ -103,5 +103,48 @@ describe('merge in progress', () => {
     expect(layoutGraph(play([...conflicted, 'git merge --abort']).git).pending).toBeNull()
     const done = [...conflicted, 'echo bc > f', 'git add f', 'git commit -m merged']
     expect(layoutGraph(play(done).git).pending).toBeNull()
+  })
+})
+
+describe('layoutGraph with remote-tracking branches', () => {
+  const url = 'https://depo.komitaj/kifla/pekara.git'
+  /** Player clone plus colleague commits fetched (or not) from the server. */
+  function cloned(kolega: string[], player: string[] = []): RepoState {
+    let me = addServerRepo(createRepo({ path: '/home/ti' }), url)
+    let other = createRepo({ path: '/home/kolega' })
+    for (const c of [`git clone ${url}`, 'touch a', 'git add a', 'git commit -m one', 'git push']) {
+      ;({ me, other } = runAs(me, other, c))
+    }
+    me = run(me, `git clone ${url}`).state
+    for (const c of kolega) ({ me, other } = runAs(me, other, c))
+    for (const c of player) me = run(me, c).state
+    return me
+  }
+
+  it('labels origin/main as a remote label next to main', () => {
+    const layout = layoutGraph(cloned([]).git)
+    expect(layout.labels.map((l) => [l.branch, l.remote, l.stack])).toEqual([
+      ['main', false, 0],
+      ['origin/main', true, 1],
+    ])
+  })
+
+  it('draws fetched commits on the line of the branch they extend', () => {
+    const repo = cloned(['touch b', 'git add b', 'git commit -m two', 'git push'], ['git fetch'])
+    const layout = layoutGraph(repo.git)
+    expect(layout.nodes.map((n) => [n.subject, n.lane, n.ghost])).toEqual([
+      ['one', 0, false],
+      ['two', 0, false],
+    ])
+  })
+
+  it('gives a diverged origin/main its own line', () => {
+    const repo = cloned(
+      ['touch b', 'git add b', 'git commit -m theirs', 'git push'],
+      ['touch c', 'git add c', 'git commit -m ours', 'git fetch'],
+    )
+    const lanes = Object.fromEntries(layoutGraph(repo.git).nodes.map((n) => [n.subject, n.lane]))
+    expect(lanes.ours).toBe(0)
+    expect(lanes.theirs).toBe(1)
   })
 })

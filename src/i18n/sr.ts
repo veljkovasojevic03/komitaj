@@ -162,6 +162,9 @@ export const sr = {
     startLabel: 'Kreni od',
     startEmpty: 'Praznog foldera',
     startBakery: 'Sajta pekare',
+    startDepo: 'Projekta na Depou',
+    depoTask:
+      'Kolega je postavio sajt pekare na Depo (tab Depo pored fajlova). Preuzmi ga sa `git clone {url}`, napravi commit i pošalji ga sa `git push`. Probaj i `git fetch`, `git pull` i `git switch meni`.',
     startExample: 'Primera: {name}',
     exampleTask:
       'Repozitorijum je spreman za primer iz priručnika ({name}). Probaj `{command}`, pa slobodno nastavi dalje.',
@@ -172,6 +175,8 @@ export const sr = {
   graph: {
     label: 'Mapa commit-ova',
     empty: 'Još nema repozitorijuma. Otkucaj git init.',
+    emptyClone:
+      'Još nema repozitorijuma. Preuzmi ga sa Depoa (git clone) ili napravi novi (git init).',
     unborn: 'Grana {branch} još nema nijedan commit.',
     youAreHere: 'Vi ste ovde',
     detached: 'HEAD (odvojen)',
@@ -179,6 +184,7 @@ export const sr = {
     legendStation: 'Commit',
     legendInterchange: 'Merge commit',
     legendGhost: 'Commit van grana',
+    legendRemote: 'Grana na Depou (stanje posle fetch/push)',
     merging: 'Merge u toku',
     mergingHelp:
       'Spajaš {theirs} u {ours}. Reši konflikte, pa git add i git commit. Odustaješ sa git merge --abort.',
@@ -200,6 +206,22 @@ export const sr = {
     deleted: 'obrisan',
     clean: 'sačuvan',
     edit: 'Izmeni {file}',
+    tabsLabel: 'Fajlovi i Depo',
+  },
+  depo: {
+    brand: 'Depo',
+    note: 'Depo je naš GitHub u igri: server na kom tim čuva zajednički repozitorijum.',
+    noteShort: 'Depo je naš GitHub u igri.',
+    expand: 'Proširi',
+    mapLabel: 'Mapa commit-ova na Depou',
+    empty:
+      'Repozitorijum na Depou je još prazan. Prvi commit-ovi stižu sa git push -u origin main.',
+    branches: 'Grane:',
+    latest: 'Poslednji commit:',
+    cloneUrl: 'Adresa za git clone:',
+    default: 'glavna',
+    files: 'Fajlovi na grani {branch}',
+    history: 'Istorija ({count})',
   },
   editor: {
     label: 'Izmena fajla {file}',

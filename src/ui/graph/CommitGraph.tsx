@@ -99,19 +99,32 @@ function Labels({ layout }: { layout: GraphLayout }) {
         const y = node.y - STATION_R - 14 - LABEL_H - l.stack * (LABEL_H + LABEL_GAP)
         return (
           <m.g
-            key={l.branch}
+            key={`${l.remote ? 'remote' : 'local'}:${l.branch}`}
             initial={{ opacity: 0, x: node.x - w / 2, y: y + 8 }}
             animate={{ opacity: 1, x: node.x - w / 2, y }}
             exit={{ opacity: 0 }}
             transition={{ x: slide, y: slide, opacity: { duration: 0.2 } }}
           >
-            <rect width={w} height={LABEL_H} rx={4} style={{ fill: lineVar(l.lane) }} />
+            {l.remote ? (
+              // What the server had at the last fetch/push: an outlined, dashed label.
+              <rect
+                x={1}
+                y={1}
+                width={w - 2}
+                height={LABEL_H - 2}
+                rx={4}
+                className="remote-label"
+                style={{ stroke: lineVar(l.lane) }}
+              />
+            ) : (
+              <rect width={w} height={LABEL_H} rx={4} style={{ fill: lineVar(l.lane) }} />
+            )}
             <text
-              className="branch-label"
+              className={l.remote ? 'branch-label branch-label-remote' : 'branch-label'}
               x={w / 2}
               y={LABEL_H / 2 + 5}
               textAnchor="middle"
-              style={{ fill: lineOnVar(l.lane) }}
+              style={l.remote ? undefined : { fill: lineOnVar(l.lane) }}
             >
               {l.branch}
             </text>
@@ -203,9 +216,19 @@ interface CommitGraphProps {
   label?: string
   /** Shrink the whole map into its box (for the small target map); never scrolls. */
   fit?: boolean
+  /** Draw the "Vi ste ovde" marker (not on the server's map: nobody stands there). */
+  showHere?: boolean
+  /** Text while there is no repository. */
+  emptyText?: string
 }
 
-export function CommitGraph({ repo, label = t('graph.label'), fit = false }: CommitGraphProps) {
+export function CommitGraph({
+  repo,
+  label = t('graph.label'),
+  fit = false,
+  showHere = true,
+  emptyText = t('graph.empty'),
+}: CommitGraphProps) {
   const layout = useMemo(() => layoutGraph(repo), [repo])
   const scroller = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
@@ -252,7 +275,7 @@ export function CommitGraph({ repo, label = t('graph.label'), fit = false }: Com
   }, [headX, fit])
 
   if (!repo) {
-    return <p className="graph-empty">{t('graph.empty')}</p>
+    return <p className="graph-empty">{emptyText}</p>
   }
 
   return (
@@ -272,7 +295,7 @@ export function CommitGraph({ repo, label = t('graph.label'), fit = false }: Com
         <Lines layout={layout} />
         <Stations layout={layout} />
         <Labels layout={layout} />
-        <YouAreHere layout={layout} />
+        {showHere && <YouAreHere layout={layout} />}
       </svg>
     </div>
   )

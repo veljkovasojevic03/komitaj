@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { createRepo, type RepoState } from '../../engine'
+import { addServerRepo, createRepo, runAs, type RepoState } from '../../engine'
 import { t } from '../../i18n'
 import { levelById } from '../../levels'
-import { targetState } from '../../levels/goal'
+import { KOLEGA, targetState } from '../../levels/goal'
 import { FileEditor } from '../files/FileEditor'
 import { FilePanel } from '../files/FilePanel'
 import { GameScreen } from '../GameScreen'
@@ -12,10 +12,36 @@ import { Rich } from '../rich'
 import { useGame } from '../store'
 import { Terminal } from '../terminal/Terminal'
 
-type Start = 'empty' | 'bakery' | 'example'
+type Start = 'empty' | 'bakery' | 'depo' | 'example'
 
 /** The bakery site after the merge level: two lines meeting at an interchange. */
 const bakery = (): RepoState => targetState(levelById('merge')!)
+
+export const SANDBOX_URL = 'https://depo.komitaj/kifla/pekara.git'
+
+/** The colleague has published the bakery site on the Depo; the player has not cloned it yet. */
+function depoStart(): RepoState {
+  let me = addServerRepo(createRepo({ path: '/home/ti' }), SANDBOX_URL)
+  let kolega = createRepo({ path: '/home/kolega', identity: KOLEGA })
+  for (const command of [
+    `git clone ${SANDBOX_URL}`,
+    'echo "<h1>Pekara Kifla</h1>" > index.html',
+    'git add .',
+    'git commit -m "Prva verzija sajta"',
+    'echo "kifla 60, burek 250" > cene.txt',
+    'git add .',
+    'git commit -m "Cene"',
+    'git push',
+    'git switch -c meni',
+    'echo "Dnevni meni: burek" > meni.txt',
+    'git add .',
+    'git commit -m "Dnevni meni"',
+    'git push -u origin meni',
+  ]) {
+    ;({ me, other: kolega } = runAs(me, kolega, command))
+  }
+  return me
+}
 
 // Free play (#/peskovnik, or #/peskovnik/<command> from the reference): the same
 // screen as a level, without a goal or stars.
@@ -30,12 +56,13 @@ export function Sandbox({ example }: { example?: string }) {
 
   useEffect(() => {
     if (start === 'example' && entry) openSandbox(exampleStart(entry))
-    else openSandbox(start === 'bakery' ? bakery() : createRepo())
+    else openSandbox(start === 'bakery' ? bakery() : start === 'depo' ? depoStart() : createRepo())
   }, [openSandbox, start, entry])
 
   const options: [Start, string][] = [
     ['empty', t('sandbox.startEmpty')],
     ['bakery', t('sandbox.startBakery')],
+    ['depo', t('sandbox.startDepo')],
     ...(entry
       ? [['example', t('sandbox.startExample', { name: entry.name })] as [Start, string]]
       : []),
@@ -81,6 +108,8 @@ export function Sandbox({ example }: { example?: string }) {
                     command: entry.example.shown[0],
                   })}
                 />
+              ) : start === 'depo' ? (
+                <Rich text={t('sandbox.depoTask', { url: SANDBOX_URL })} />
               ) : (
                 t('sandbox.taskBody')
               )}

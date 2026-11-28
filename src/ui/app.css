@@ -204,6 +204,17 @@
   font-weight: 800;
 }
 
+/* origin/x: the server's branch as last seen, outlined in its line colour. */
+.remote-label {
+  fill: var(--ground);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.branch-label-remote {
+  fill: var(--ink);
+}
+
 .here-ring {
   fill: none;
   stroke: var(--here);
@@ -257,6 +268,16 @@
 .legend-ghost {
   border-color: var(--ghost);
   border-style: dashed;
+}
+
+.legend-remote {
+  padding: 0 6px;
+  border: 2px dashed var(--line-0);
+  border-radius: 4px;
+  background: var(--ground);
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 18px;
 }
 
 /* Side column */
@@ -509,6 +530,255 @@
   background:
     repeating-linear-gradient(45deg, var(--line-1) 0 2px, transparent 2px 4px),
     repeating-linear-gradient(-45deg, var(--line-1) 0 2px, transparent 2px 4px);
+}
+
+/* Files | Depo tabs */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: 4px 12px 6px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+/* Depo: the hosting site in the game, drawn as a train depot (not GitHub's look). */
+.depo {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.depo-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.depo-head p,
+.depo-line {
+  margin: 0;
+}
+
+.depo-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* A depot shed: a dark block with a track running into it. */
+.depo-mark {
+  width: 16px;
+  height: 14px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(var(--ground), var(--ground)) center 9px / 8px 3px no-repeat
+    var(--ink);
+}
+
+.depo-note,
+.depo-note-inline {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.depo-note-inline {
+  margin-left: var(--space-2);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.depo-name,
+.depo-dialog-title {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-ligatures: none;
+}
+
+.depo-dialog-title {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-lg);
+}
+
+.depo-owner {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.depo-map,
+.depo-dialog-map {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.depo-map {
+  height: 130px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+.depo-line,
+.depo-empty,
+.depo-history {
+  font-size: var(--text-sm);
+}
+
+.depo-empty {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.depo-key {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.depo-line .depo-key {
+  margin: 0;
+}
+
+.depo-mono,
+.depo-url,
+.depo-file {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+.depo-author {
+  color: var(--ink-soft);
+}
+
+.depo-dialog {
+  width: min(1100px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.depo-dialog::backdrop {
+  background: rgb(10 14 19 / 0.6);
+}
+
+.depo-dialog > * + * {
+  margin-top: var(--space-4);
+}
+
+.depo-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.depo-url {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-strong);
+}
+
+.depo-branches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0;
+  border: 0;
+}
+
+.depo-branches legend {
+  float: left;
+  margin-right: var(--space-2);
+}
+
+.depo-branch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.depo-default {
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.depo-dialog-map {
+  height: min(360px, 40vh);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.depo-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.depo-file {
+  max-height: 240px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.depo-history {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 700px) {
+  .depo-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Editor */

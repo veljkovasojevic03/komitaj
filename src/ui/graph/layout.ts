@@ -39,6 +39,8 @@ export interface GraphLabel {
   /** Position among labels stacked on the same commit (0 = closest). */
   stack: number
   current: boolean
+  /** A remote-tracking branch such as `origin/main` (what the player last saw on the server). */
+  remote: boolean
 }
 
 export interface PendingMerge {
@@ -160,7 +162,12 @@ export function layoutGraph(repo: GitRepo | null): GraphLayout {
   const headHash =
     repo.head.kind === 'detached' ? repo.head.hash : (repo.branches[repo.head.name] ?? null)
   const headBranch = repo.head.kind === 'branch' ? repo.head.name : null
-  const tips = [...Object.values(repo.branches), ...(headHash ? [headHash] : [])]
+  const remotes = Object.keys(repo.remoteBranches).sort()
+  const tips = [
+    ...Object.values(repo.branches),
+    ...remotes.map((r) => repo.remoteBranches[r]),
+    ...(headHash ? [headHash] : []),
+  ]
   if (repo.merge) tips.push(repo.merge.head)
   const live = reachableFrom(repo, tips)
   const allCommits = Object.keys(repo.objects).filter((h) => repo.objects[h].type === 'commit')
@@ -170,15 +177,16 @@ export function layoutGraph(repo: GitRepo | null): GraphLayout {
   // Lanes: main first, then branches by where they start, then leftovers.
   const lane = new Map<Hash, number>()
   let nextLane = 0
-  const claim = (tip: Hash) => {
+  /** Give `tip` and its first-parent line a lane: a new one, or `into` to extend a line. */
+  const claim = (tip: Hash, into?: number) => {
     let h: Hash | undefined = tip
     let claimed = false
     while (h && !lane.has(h)) {
-      lane.set(h, nextLane)
+      lane.set(h, into ?? nextLane)
       claimed = true
       h = commitOf(repo, h).parents[0]
     }
-    if (claimed) nextLane++
+    if (claimed && into === undefined) nextLane++
   }
   const mainName = ['main', 'master'].find((b) => b in repo.branches)
   const others = Object.keys(repo.branches)
@@ -186,6 +194,13 @@ export function layoutGraph(repo: GitRepo | null): GraphLayout {
     .sort((a, b) => col.get(repo.branches[a])! - col.get(repo.branches[b])! || (a < b ? -1 : 1))
   for (const b of [...(mainName ? [mainName] : []), ...others]) claim(repo.branches[b])
   if (headHash) claim(headHash)
+  // origin/x ahead of x (after a fetch) continues x's line; otherwise it gets its own.
+  for (const r of remotes) {
+    const tip = repo.remoteBranches[r]
+    const local = repo.branches[r.slice(r.indexOf('/') + 1)]
+    const continues = local !== undefined && reachableFrom(repo, [tip]).has(local)
+    claim(tip, continues ? lane.get(local) : undefined)
+  }
   for (const h of [...order].reverse()) if (live.has(h)) claim(h)
   for (const h of [...order].reverse()) claim(h)
 
@@ -253,7 +268,20 @@ export function layoutGraph(repo: GitRepo | null): GraphLayout {
     const hash = repo.branches[branch]
     const stack = stackCount.get(hash) ?? 0
     stackCount.set(hash, stack + 1)
-    labels.push({ branch, hash, lane: lane.get(hash)!, stack, current: branch === headBranch })
+    labels.push({
+      branch,
+      hash,
+      lane: lane.get(hash)!,
+      stack,
+      current: branch === headBranch,
+      remote: false,
+    })
+  }
+  for (const branch of remotes) {
+    const hash = repo.remoteBranches[branch]
+    const stack = stackCount.get(hash) ?? 0
+    stackCount.set(hash, stack + 1)
+    labels.push({ branch, hash, lane: lane.get(hash)!, stack, current: false, remote: true })
   }
 
   // A merge in progress gets one extra column for its future interchange.

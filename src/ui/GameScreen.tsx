@@ -12,7 +12,9 @@ function MergeBanner() {
   if (!git?.merge) return null
   const mergeHead = git.merge.head
   const theirs =
-    Object.keys(git.branches).find((b) => git.branches[b] === mergeHead) ?? shortHash(mergeHead)
+    Object.keys(git.branches).find((b) => git.branches[b] === mergeHead) ??
+    Object.keys(git.remoteBranches).find((b) => git.remoteBranches[b] === mergeHead) ??
+    shortHash(mergeHead)
   const ours = git.head.kind === 'branch' ? git.head.name : 'HEAD'
   return (
     <p className="merge-banner" role="status">
@@ -44,6 +46,7 @@ export function GameScreen({
 }: GameScreenProps) {
   const repo = useGame((s) => s.repo)
   const layout = useSettings((s) => s.layout)
+  const hasRemote = Object.keys(repo.git?.remoteBranches ?? {}).length > 0
   return (
     <div className="app" data-layout={layout}>
       <TopBar>
@@ -58,7 +61,10 @@ export function GameScreen({
           <p className="map-subtitle">{mapSubtitle}</p>
         </div>
         <MergeBanner />
-        <CommitGraph repo={repo.git} />
+        <CommitGraph
+          repo={repo.git}
+          emptyText={Object.keys(repo.server).length ? t('graph.emptyClone') : undefined}
+        />
         <ul className="legend">
           <li>
             <span className="legend-station" />
@@ -72,6 +78,12 @@ export function GameScreen({
             <span className="legend-ghost" />
             {t('graph.legendGhost')}
           </li>
+          {hasRemote && (
+            <li>
+              <span className="legend-remote">origin</span>
+              {t('graph.legendRemote')}
+            </li>
+          )}
         </ul>
         {mapExtra}
       </main>
