@@ -8,9 +8,8 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 7 (launch polish): README, link previews, performance and cross-browser checks done; waiting
-for the user's final QA playthrough and a yes to push. After that the MVP is complete; next is the
-post-MVP Phase 8 (fake GitHub), planned with the user first.**
+**MVP complete (Phases 1-7 done and pushed; the user played all 12 levels). Next is the post-MVP
+Phase 8 (fake GitHub): plan it with the user first, nothing is decided yet.**
 Work one phase at a time; wait for user confirmation before starting the next.
 
 ## Stack
