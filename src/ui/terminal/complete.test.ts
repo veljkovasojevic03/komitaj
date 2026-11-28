@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRepo, run, type RepoState } from '../../engine'
+import { addServerRepo, createRepo, run, type RepoState } from '../../engine'
 import { complete } from './complete'
 
 function play(commands: string[]): RepoState {
@@ -41,5 +41,23 @@ describe('complete', () => {
     expect(complete('git commit -m "Pr', repo)).toEqual({ value: 'git commit -m "Pr', options: [] })
     expect(complete('git add zzz', repo)).toEqual({ value: 'git add zzz', options: [] })
     expect(complete('echo ', repo).options).toEqual([])
+  })
+})
+
+describe('complete with a server', () => {
+  const url = 'https://depo.komitaj/kifla/pekara.git'
+  it('completes clone URLs, remote names and remote-tracking branches', () => {
+    const start = addServerRepo(createRepo({ path: '/home/ti' }), url)
+    expect(complete('git clone ht', start).value).toBe(`git clone ${url} `)
+    let state = run(start, 'git init').state
+    state = run(state, `git remote add origin ${url}`).state
+    expect(complete('git push o', state).value).toBe('git push origin ')
+    expect(complete('git push -u o', state).value).toBe('git push -u origin ')
+    expect(complete('git pull --r', state).value).toBe('git pull --rebase ')
+    for (const c of ['touch a', 'git add a', 'git commit -m A', 'git push -u origin main']) {
+      state = run(state, c).state
+    }
+    expect(complete('git merge or', state).value).toBe('git merge origin/main ')
+    expect(complete('git push origin ma', state).value).toBe('git push origin main ')
   })
 })
