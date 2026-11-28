@@ -9,16 +9,16 @@ The user is learning Git: verify git behavior with tests or real git, never from
 ## Current phase
 
 **MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) done and pushed. Phase 9
-(English) done, committed locally, not pushed:** `src/i18n/en.ts` translates every key (typed
+(English) done and pushed:** `src/i18n/en.ts` translates every key (typed
 as `Dictionary`; `i18n.test.ts` checks that each text keeps the Serbian one's `{placeholders}`
 and `` `code` `` spans). Language in Settings ("Srpski | English"), kept in `komitaj.lang`;
-the first visit picks it from the browser (`languageFor`: sr/hr/bs/sh/cnr/me give Serbian,
-everything else English). `applyLanguage` sets `<html lang>` and the description; `App`
+Serbian is always the default (many Serbian players keep the browser in English, so the
+browser's language is not used); English only when chosen. `applyLanguage` sets `<html lang>` and the description; `App`
 subscribes so every screen re-renders at once, keeping the game state (terminal notes
 already printed stay in their language). The game world stays Serbian in both languages
 (bakery names, file names, commit messages in setups, the login `ti`); English texts gloss
 them where it helps ("torte (cakes)"). Real git output (`realCode`) is shared from sr.ts.
-Playwright runs with `locale: 'sr-RS'`; `tests/e2e/language.spec.ts` covers English.
+`tests/e2e/language.spec.ts` covers English (an English browser still starts in Serbian).
 
 Phase 8 parts, for reference:
 

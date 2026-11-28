@@ -2,7 +2,7 @@
 // convenience in localStorage; the game works the same without storage.
 
 import { create } from 'zustand'
-import { languageFor, setLanguage, t, type Language } from '../i18n'
+import { setLanguage, t, type Language } from '../i18n'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
 export type Layout = 'graph-left' | 'graph-right'
@@ -42,11 +42,13 @@ export function applyTheme(theme: ThemeChoice = storedTheme()): void {
   else document.documentElement.dataset.theme = theme
 }
 
-/** The chosen language, else the browser's (see `languageFor`). */
+/**
+ * The chosen language, else Serbian. The game is made for Serbian speakers, many of whom keep
+ * their browser in English, so the browser's language is not a hint; English is chosen by hand.
+ */
 function storedLanguage(): Language {
   const value = read(KEYS.language)
-  if (value === 'sr' || value === 'en') return value
-  return languageFor(typeof navigator === 'undefined' ? [] : navigator.languages)
+  return value === 'en' ? 'en' : 'sr'
 }
 
 /** Use a language for every text, and tell the page (lang, description) about it. */

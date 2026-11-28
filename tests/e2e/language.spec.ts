@@ -3,8 +3,14 @@ import { expect, test } from '@playwright/test'
 test.describe('with an English browser', () => {
   test.use({ locale: 'en-US' })
 
-  test('the game starts in English and plays a level', async ({ page }) => {
+  test('the game starts in Serbian; English is chosen by hand and plays a level', async ({
+    page,
+  }) => {
     await page.goto('./')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'sr-Latn')
+    await page.getByRole('button', { name: 'Podešavanja' }).click()
+    await page.getByRole('radio', { name: 'English' }).check()
+    await page.keyboard.press('Escape')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.getByRole('link', { name: 'Start with the first level' }).click()
     await page.getByRole('button', { name: 'Start' }).click()

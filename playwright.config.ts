@@ -10,8 +10,6 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}/komitaj/`,
-    // The game picks its language from the browser; the tests read the Serbian texts.
-    locale: 'sr-RS',
     trace: 'on-first-retry',
   },
   // `npm run e2e` (and CI) use Chromium; `npm run e2e:browsers` runs all four locally.

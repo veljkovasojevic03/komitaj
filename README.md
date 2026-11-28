@@ -27,8 +27,8 @@ are stations, merges are interchanges, and HEAD is the red "Vi ste ovde" (you ar
 - **Terminal output that matches real git** (English, as you will see it later), with a Serbian
   explanation under every command, Tab completion and "did you mean" suggestions.
 - **Commit hashes identical to real git**: the engine builds real SHA-1 object ids.
-- **Serbian and English**, switched in the settings at any time (the first visit follows the
-  browser's language).
+- **Serbian and English**: Serbian by default, English chosen in the settings at any time (and
+  remembered).
 - Light and dark themes, optional sound, keyboard-only play, reduced-motion support.
 
 | Level                                             | Merge conflict in the editor (dark theme)                   |

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { en } from './en'
-import { format, languageFor, setLanguage, t } from './index'
+import { format, setLanguage, t } from './index'
 import { sr } from './sr'
 
 afterEach(() => setLanguage('sr'))
@@ -16,17 +16,6 @@ describe('t', () => {
 describe('format', () => {
   it('fills known placeholders and keeps unknown ones', () => {
     expect(format('{n} poteza, {x}', { n: 3 })).toBe('3 poteza, {x}')
-  })
-})
-
-describe('languageFor', () => {
-  it('picks Serbian for the languages close to it, English for the rest', () => {
-    expect(languageFor(['sr-Latn-RS', 'en'])).toBe('sr')
-    expect(languageFor(['hr'])).toBe('sr')
-    expect(languageFor(['bs-BA'])).toBe('sr')
-    expect(languageFor(['en-US', 'sr'])).toBe('en')
-    expect(languageFor(['de'])).toBe('en')
-    expect(languageFor([])).toBe('en')
   })
 })
 

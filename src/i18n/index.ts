@@ -29,12 +29,6 @@ export function getLanguage(): Language {
   return language
 }
 
-/** The game's language for a browser: Serbian for the languages it reads easily, else English. */
-export function languageFor(preferred: readonly string[]): Language {
-  const first = preferred[0]?.toLowerCase() ?? ''
-  return /^(sr|hr|bs|sh|cnr|me)(-|$)/.test(first) ? 'sr' : 'en'
-}
-
 /** Look up a key and fill `{name}` placeholders from `params`. */
 export function t(key: TranslationKey, params?: Record<string, string | number>): string {
   let node: unknown = current
