@@ -12,7 +12,13 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}/komitaj/`,
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // `npm run e2e` (and CI) use Chromium; `npm run e2e:browsers` runs all four locally.
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } },
+  ],
   // e2e runs against the production build, the same files GitHub Pages serves.
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
