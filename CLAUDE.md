@@ -8,13 +8,13 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**Phase 4 (level system, levels 1-6): built and tested; waiting for the user's text feedback and
-confirmation. Next: Phase 5 (conflict, revert, detached HEAD, reset, rebase levels).**
+**Phase 5 (levels 7-12: conflict, revert, detached HEAD, reset --soft/--hard, rebase; conflict
+highlighting in the editor; merge in progress on the map): built and tested, waiting for the user's
+text feedback and confirmation. Next: Phase 6 (sandbox, terminal polish, sound, accessibility).**
 Work one phase at a time; wait for user confirmation before starting the next.
 
-Planned for later phases (not done yet): conflict-marker highlighting in the editor and a "merge in
-progress" line on the map (Phase 5); sandbox (from the `#/dev` playground), Tab completion, settings
-panel with the layout switch, phone notice (Phase 6).
+Planned for Phase 6 (not done yet): sandbox (from the `#/dev` playground), Tab completion, settings
+panel with the layout switch, phone notice.
 
 ## Stack
 
@@ -73,8 +73,9 @@ Unit tests sit next to the code as `*.test.ts`.
 
 - Goal check compares structure (DAG topology, branches, HEAD, optionally files/index), never hashes.
 - Hashes are real git SHA-1 object ids (fixed identity `Ti <ti@example.com>`, clock +60 s per commit),
-  so they match real git exactly; UI shows 7-hex short form. Moves count successful git commands only
-  (typos cost nothing). 3★ at ≤ optimal, 2★ at ≤ optimal+2. Hints: step 2 caps at 2★, step 3 at 1★;
+  so they match real git exactly; UI shows 7-hex short form. Moves count successful git commands, plus a
+  merge that stops on a conflict (typos cost nothing). Goal aspect `resolved`: no merge in progress and
+  no conflict markers in files or the last commit. 3★ at ≤ optimal, 2★ at ≤ optimal+2. Hints: step 2 caps at 2★, step 3 at 1★;
   hints survive a restart.
 - Routes (hash): `#/` home, `#/nivoi` level list, `#/nivo/<id>` level, `#/dev` playground.
   Progress: `komitaj.progress` in localStorage (best stars, then fewest moves), reset on the level list.

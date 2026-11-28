@@ -229,6 +229,12 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 - **Stars:** Line Orange; earned stars are filled, missing ones outlined, so they read without colour.
 - **Inline code** in texts: mono on Surface Strong, 4px corners.
 
+### Conflicts
+
+- **Editor:** for a file with conflict markers, a note, a legend and a live "markers left" count sit above the text. Behind the transparent textarea a backdrop colours whole lines: our side (HEAD) in a Line Blue tint, their side in a Line Green tint, marker lines in a red hatch (so they read without colour).
+- **Map:** a merge in progress draws a dashed capsule (the interchange `git commit` will create) one column after the last station, with dashed lines from HEAD and from MERGE_HEAD; a banner with a 2px Line Red border above the map says what is being merged and how to finish or abort.
+- Committing the markers by mistake shows a red-bordered notice in the task card telling the player to restart.
+
 ### Home and level list
 
 - **Home:** the tagline at display size beside a live map of the finished last level (two lines meeting at an interchange); primary "Počni / Nastavi" and secondary "Svi nivoi".
