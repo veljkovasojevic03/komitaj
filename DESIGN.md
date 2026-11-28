@@ -231,6 +231,7 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 
 - Commands echo with a git-style prompt (`pekara (main|MERGING) $`), git output stays English, `fatal:`/`error:`/`CONFLICT` lines turn Board Error, hints turn Board Soft.
 - Under the output, a Serbian note in the sans face, marked by a small station disc (blue, or red when the command failed).
+- What the colleague does during a level ("U međuvremenu: ...") is a note of its own, without a command line: italic, with a Line Purple station disc. A colleague's push also switches the side panel to the Depo tab.
 
 ### Level screens
 
