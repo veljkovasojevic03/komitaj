@@ -212,6 +212,13 @@ code {
   cursor: zoom-in;
 }
 
+/* The legend wraps beside the target card instead of running under it. */
+.map-area:has(.goal-card) .legend {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  max-width: calc(100% - 360px - var(--space-5));
+}
+
 .goal-head {
   display: flex;
   align-items: baseline;
@@ -762,6 +769,10 @@ code {
     width: 260px;
   }
 
+  .map-area:has(.goal-card) .legend {
+    max-width: calc(100% - 260px - var(--space-5));
+  }
+
   .goal-card .goal-map {
     height: 140px;
   }
@@ -815,6 +826,11 @@ code {
     margin-top: var(--space-3);
   }
 
+  /* More specific than the 900px rule below, which also matches phones. */
+  .app .map-area:has(.goal-card) .legend {
+    max-width: none;
+  }
+
   .topbar-link-text,
   .badge {
     display: none;
@@ -845,6 +861,10 @@ code {
     width: 220px;
     right: var(--space-4);
     bottom: var(--space-4);
+  }
+
+  .map-area:has(.goal-card) .legend {
+    max-width: calc(100% - 220px - var(--space-4));
   }
 
   .goal-card .goal-map {
