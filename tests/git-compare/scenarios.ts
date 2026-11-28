@@ -297,6 +297,20 @@ export const scenarios: Record<string, string[]> = {
     'git xyzzy',
   ],
 
+  'beginner mistakes': [
+    'git init',
+    'echo a > a.txt',
+    'git add a.txt',
+    'git commit -m Prva verzija sajta',
+    'git commit -am Prva verzija',
+    'git commit -m Prva a.txt nema',
+    'git merge',
+    'git commit -m "Prva verzija"',
+    'echo b > a.txt',
+    'git commit -am Druga verzija',
+    'git status',
+  ],
+
   'shell helpers': [
     'touch a.txt',
     'echo "hello world" > b.txt',

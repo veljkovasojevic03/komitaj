@@ -397,7 +397,16 @@ export const sr = {
       'Nepraćeni fajl ({files}) bi bio pregažen. Obriši ga, preimenuj ili ga dodaj i commit-uj.',
     checkoutNoMatch: 'Ne postoji ni grana ni commit ni fajl {ref}.',
     unknownCommand: 'Komanda {command} ne postoji u ovoj igri. Otkucaj help za spisak.',
-    unknownGitCommand: 'Git ne zna komandu {command}. Možda si mislio git {suggestion}?',
+    unknownCommandSuggest: 'Komanda {command} ne postoji. Da li si mislio {suggestion}?',
+    shellNoFolders:
+      'U igri radiš u jednom folderu (pekara), bez podfoldera, pa {command} ovde ne treba.',
+    shellNoEditor: 'Fajl menjaš klikom na njega u listi fajlova, ili komandom echo "tekst" > fajl.',
+    unknownGitCommand: 'Git ne zna komandu {command}. Da li si mislio git {suggestion}?',
+    unknownGitCommandNoSuggest:
+      'Git ne zna komandu {command}. Spisak komandi koje igra zna daje help.',
+    commitUnquoted:
+      'Poruka sa razmacima mora biti pod navodnicima: git commit -m "{message}". Bez njih git misli da su ostale reči imena fajlova.',
+    mergeNeedsBranch: 'Reci koju granu spajaš: git merge ime-grane. Spisak grana daje git branch.',
     unsupported:
       'Komanda {command} još nije deo igre. Pravi git je ima, ali je ovde nećemo vežbati.',
     shellNoSuchFile: 'Fajl {file} ne postoji. Proveri ime sa ls.',

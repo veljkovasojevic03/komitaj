@@ -8,10 +8,12 @@ import { longStatus } from './status'
 interface CommitArgs {
   messages: string[]
   all: boolean
+  /** Pathspecs; usually the rest of an unquoted message (`-m Prva verzija`). */
+  paths: string[]
 }
 
 function parseArgs(args: string[]): CommitArgs | { error: string } {
-  const result: CommitArgs = { messages: [], all: false }
+  const result: CommitArgs = { messages: [], all: false, paths: [] }
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
     if (arg === '-a' || arg === '--all') result.all = true
@@ -24,6 +26,7 @@ function parseArgs(args: string[]): CommitArgs | { error: string } {
       if (i + 1 >= args.length) return { error: `error: switch \`m' requires a value` }
       result.messages.push(args[++i])
     } else if (arg.startsWith('-m')) result.messages.push(arg.slice(2))
+    else if (!arg.startsWith('-')) result.paths.push(arg)
     else return { error: arg }
   }
   return result
@@ -55,6 +58,39 @@ export function gitCommit(ctx: Ctx, args: string[]): void {
       ],
       { command: `git commit ${parsed.error}` },
     )
+    return
+  }
+
+  if (parsed.paths.length) {
+    // An unquoted message: git reads the extra words as file names.
+    const message = [parsed.messages[parsed.messages.length - 1], ...parsed.paths].join(' ')
+    const code = parsed.messages.length ? 'commitUnquoted' : 'unsupported'
+    const params = { message, command: 'git commit <fajl>' }
+    if (parsed.all) {
+      ctx.fail(
+        128,
+        code,
+        [`fatal: paths '${parsed.paths[0]} ...' with -a does not make sense`],
+        params,
+      )
+      return
+    }
+    const known = new Set([
+      ...Object.keys(repo.index),
+      ...Object.keys(commitEntries(repo, headCommit(repo))),
+    ])
+    const unmatched = parsed.paths.filter((p) => !known.has(p))
+    if (unmatched.length) {
+      ctx.fail(
+        1,
+        code,
+        unmatched.map((p) => `error: pathspec '${p}' did not match any file(s) known to git`),
+        params,
+      )
+    } else {
+      // Committing only some paths is not part of the game.
+      ctx.fail(1, 'unsupported', [], params)
+    }
     return
   }
 

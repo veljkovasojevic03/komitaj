@@ -226,3 +226,32 @@ describe('shell helpers', () => {
     expect(run(createRepo(), 'clear').events).toEqual([{ type: 'clearTerminal' }])
   })
 })
+
+describe('beginner mistakes', () => {
+  const code = (input: string, start = play(['git init']).state) =>
+    run(start, input).explanation?.code
+
+  it('suggests close commands and explains missing folders and editors', () => {
+    expect(run(createRepo(), 'gti status').explanation).toEqual({
+      code: 'unknownCommandSuggest',
+      params: { command: 'gti', suggestion: 'git' },
+    })
+    expect(run(createRepo(), 'Git status').explanation?.params?.suggestion).toBe('git')
+    expect(code('cd pekara')).toBe('shellNoFolders')
+    expect(code('nano a.txt')).toBe('shellNoEditor')
+    expect(code('xyz')).toBe('unknownCommand')
+    expect(code('git xyzzy')).toBe('unknownGitCommandNoSuggest')
+  })
+
+  it('explains an unquoted commit message and a bare merge', () => {
+    const staged = play(['git init', 'echo a > a.txt', 'git add a.txt']).state
+    const r = run(staged, 'git commit -m Prva verzija')
+    expect(r.exitCode).toBe(1)
+    expect(r.explanation).toMatchObject({
+      code: 'commitUnquoted',
+      params: { message: 'Prva verzija' },
+    })
+    expect(code('git commit -am Prva verzija', staged)).toBe('commitUnquoted')
+    expect(code('git merge')).toBe('mergeNeedsBranch')
+  })
+})

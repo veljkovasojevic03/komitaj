@@ -32,6 +32,11 @@ written with `\r` is compared as a terminal shows it (only the text after the la
   combined diff (`diff --cc`).
 - **Rebase drops merge commits** (git's default) and skips commits whose exact change already
   exists upstream (a simplified patch-id: same paths with the same before/after content).
+- **No partial commits.** `git commit <paths>` reports unmatched pathspecs exactly like git (the
+  usual cause is an unquoted message, `-m Prva verzija`), but committing only some files is not
+  simulated.
+- **`git merge` without a branch** fails like git without an upstream ("No remote for the current
+  branch."), since Komitaj repos have no remotes yet.
 - **Unsupported commands and flags** (e.g. `git stash`, `git log --graph`) print nothing from the
   engine; the UI shows a Serbian explanation instead.
 - **Diff hunks** use plain Myers without git's indent heuristic. Output can differ in ambiguous

@@ -152,6 +152,11 @@ export function gitMerge(ctx: Ctx, args: string[]): void {
   const unknown = args.find(
     (a) => a.startsWith('-') && !['--no-ff', '--ff-only', '--no-edit'].includes(a),
   )
+  if (!unknown && revs.length === 0) {
+    // git would merge the upstream branch; Komitaj repos have no remotes.
+    ctx.fail(128, 'mergeNeedsBranch', ['fatal: No remote for the current branch.'])
+    return
+  }
   if (unknown || revs.length !== 1) {
     ctx.fail(1, 'unsupported', [], { command: `git merge ${args.join(' ')}` })
     return
