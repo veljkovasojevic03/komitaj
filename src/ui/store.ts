@@ -22,6 +22,7 @@ import {
 } from '../levels/goal'
 import { explanationText } from './explain'
 import { useProgress, type LevelResult } from './progress'
+import { playSound, soundFor } from './sound'
 
 export interface TerminalEntry {
   id: number
@@ -31,8 +32,6 @@ export interface TerminalEntry {
   note?: string
   exitCode: number
 }
-
-export type Layout = 'graph-left' | 'graph-right'
 
 export interface LevelSession {
   level: Level
@@ -57,15 +56,14 @@ interface GameState {
   /** Git subcommands that succeeded since the (re)start. */
   used: string[]
   editing: string | null
-  layout: Layout
   session: LevelSession | null
   execute: (input: string) => void
   saveFile: (path: string, content: string) => void
   openEditor: (path: string) => void
   closeEditor: () => void
   restart: () => void
-  setLayout: (layout: Layout) => void
-  openPlayground: () => void
+  /** Free play without a goal (the sandbox), from an empty folder or a given repo. */
+  openSandbox: (start?: RepoState) => void
   openLevel: (level: Level) => void
   beginLevel: () => void
   takeHint: () => void
@@ -81,17 +79,6 @@ export function promptFor(repo: RepoState): string {
 }
 
 let nextId = 1
-
-const LAYOUT_KEY = 'komitaj.layout'
-
-/** The player's layout choice, remembered per browser; graph-left by default. */
-function storedLayout(): Layout {
-  try {
-    return localStorage.getItem(LAYOUT_KEY) === 'graph-right' ? 'graph-right' : 'graph-left'
-  } catch {
-    return 'graph-left'
-  }
-}
 
 /** A fresh terminal and move count on `start`. */
 function fresh(start: RepoState, eventSeq: number) {
@@ -116,12 +103,12 @@ export const useGame = create<GameState>((set, get) => {
     const result: LevelResult = { stars: starsFor(session.level, moves, session.hints), moves }
     useProgress.getState().record(session.level.id, result)
     set({ session: { ...session, phase: 'done', result }, editing: null })
+    playSound('done')
   }
 
   return {
     ...fresh(createRepo(), 0),
     history: [],
-    layout: storedLayout(),
     session: null,
 
     execute: (input) => {
@@ -150,6 +137,8 @@ export const useGame = create<GameState>((set, get) => {
         moves: moves + (counted ? 1 : 0),
         used: sub && !used.includes(sub) ? [...used, sub] : used,
       })
+      const sound = soundFor(result.events)
+      if (sound) playSound(sound)
       checkGoal()
     },
 
@@ -171,16 +160,8 @@ export const useGame = create<GameState>((set, get) => {
       })
     },
 
-    setLayout: (layout) => {
-      try {
-        localStorage.setItem(LAYOUT_KEY, layout)
-      } catch {
-        // Storage may be blocked; the choice still applies for this visit.
-      }
-      set({ layout })
-    },
-
-    openPlayground: () => set({ ...fresh(createRepo(), get().eventSeq), session: null }),
+    openSandbox: (start = createRepo()) =>
+      set({ ...fresh(start, get().eventSeq), history: [], session: null }),
 
     openLevel: (level) =>
       set({

@@ -2,32 +2,9 @@ import type { ReactNode } from 'react'
 import { shortHash } from '../engine'
 import { t } from '../i18n'
 import { CommitGraph } from './graph/CommitGraph'
-import { useGame, type Layout } from './store'
+import { useSettings } from './settings'
+import { useGame } from './store'
 import { TopBar } from './TopBar'
-
-function LayoutSwitch() {
-  const layout = useGame((s) => s.layout)
-  const setLayout = useGame((s) => s.setLayout)
-  const layouts: [Layout, string][] = [
-    ['graph-left', t('settings.graphLeft')],
-    ['graph-right', t('settings.graphRight')],
-  ]
-  return (
-    <div className="segmented" role="group" aria-label={t('settings.layout')}>
-      {layouts.map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={layout === value}
-          className="segmented-item"
-          onClick={() => setLayout(value)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 /** While a conflicted merge waits, say what is being merged and how to finish. */
 function MergeBanner() {
@@ -66,13 +43,12 @@ export function GameScreen({
   side,
 }: GameScreenProps) {
   const repo = useGame((s) => s.repo)
-  const layout = useGame((s) => s.layout)
+  const layout = useSettings((s) => s.layout)
   return (
     <div className="app" data-layout={layout}>
       <TopBar>
         {bar}
         <div className="topbar-spacer" />
-        <LayoutSwitch />
         {actions}
       </TopBar>
 

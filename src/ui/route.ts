@@ -4,12 +4,13 @@
 import { useSyncExternalStore } from 'react'
 
 export type Route =
-  { name: 'home' } | { name: 'levels' } | { name: 'level'; id: string } | { name: 'dev' }
+  { name: 'home' } | { name: 'levels' } | { name: 'level'; id: string } | { name: 'sandbox' }
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '')
   if (path === 'nivoi') return { name: 'levels' }
-  if (path === 'dev') return { name: 'dev' }
+  // #/dev was the Phase 3 playground; it is the sandbox now.
+  if (path === 'peskovnik' || path === 'dev') return { name: 'sandbox' }
   const level = /^nivo\/([\w-]+)$/.exec(path)
   if (level) return { name: 'level', id: level[1] }
   return { name: 'home' }
@@ -23,8 +24,8 @@ export function href(route: Route): string {
       return '#/nivoi'
     case 'level':
       return `#/nivo/${route.id}`
-    case 'dev':
-      return '#/dev'
+    case 'sandbox':
+      return '#/peskovnik'
   }
 }
 

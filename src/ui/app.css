@@ -88,28 +88,6 @@
   color: var(--bar-ink-soft);
 }
 
-.segmented {
-  display: flex;
-  border: 1px solid var(--bar-ink-soft);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
-.segmented-item {
-  background: transparent;
-  border: 0;
-  color: var(--bar-ink-soft);
-  font-weight: 600;
-  font-size: var(--text-sm);
-  padding: 6px 12px;
-  cursor: pointer;
-}
-
-.segmented-item[aria-pressed='true'] {
-  background: var(--bar-ink);
-  color: var(--bar);
-}
-
 .icon-btn {
   display: grid;
   place-items: center;
@@ -122,8 +100,7 @@
   cursor: pointer;
 }
 
-.icon-btn:hover,
-.segmented-item:hover:not([aria-pressed='true']) {
+.icon-btn:hover {
   background: rgb(255 255 255 / 0.1);
 }
 
@@ -750,11 +727,6 @@
   .legend {
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
-  }
-
-  /* Both columns are stacked, so the side switch has nothing to do. */
-  .segmented {
-    display: none;
   }
 }
 

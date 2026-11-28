@@ -1,9 +1,9 @@
 import { MotionConfig } from 'motion/react'
 import { LevelScreen } from './level/LevelScreen'
-import { Playground } from './Playground'
 import { useRoute } from './route'
 import { Home } from './screens/Home'
 import { LevelSelect } from './screens/LevelSelect'
+import { Sandbox } from './screens/Sandbox'
 
 function Screen() {
   const route = useRoute()
@@ -15,8 +15,8 @@ function Screen() {
     case 'level':
       // A new key per level gives every level a fresh terminal and editor.
       return <LevelScreen key={route.id} id={route.id} />
-    case 'dev':
-      return <Playground />
+    case 'sandbox':
+      return <Sandbox />
   }
 }
 

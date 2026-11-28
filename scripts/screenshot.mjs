@@ -52,7 +52,7 @@ for (const [name, commands] of Object.entries(scenarios)) {
     })
     page.on('console', (m) => m.type() === 'error' && errors.push(`${name}: ${m.text()}`))
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
-    await page.goto(`${base}#/dev`)
+    await page.goto(`${base}#/peskovnik`)
     const input = page.getByLabel('Komanda')
     for (const c of commands) {
       await input.fill(c)
@@ -66,7 +66,9 @@ for (const [name, commands] of Object.entries(scenarios)) {
       await page.screenshot({ path: `${out}/editor-${scheme}.png` })
     }
     if (name === 'merged' && scheme === 'light') {
-      await page.getByRole('button', { name: 'Graf desno' }).click()
+      await page.getByRole('button', { name: 'Podešavanja' }).click()
+      await page.getByRole('radio', { name: 'Desno' }).check()
+      await page.keyboard.press('Escape')
       await page.waitForTimeout(500)
       await page.screenshot({ path: `${out}/graph-right-${scheme}.png` })
     }
