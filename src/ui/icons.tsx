@@ -86,3 +86,13 @@ export function GearIcon() {
     </svg>
   )
 }
+
+/** An open book: the command reference. */
+export function BookIcon() {
+  return (
+    <svg {...common}>
+      <path d="M10 5.5C8.5 4.2 6.2 3.8 3 4v11c3.2-.2 5.5.2 7 1.5 1.5-1.3 3.8-1.7 7-1.5V4c-3.2-.2-5.5.2-7 1.5Z" />
+      <path d="M10 5.5v11" />
+    </svg>
+  )
+}

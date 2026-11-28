@@ -7,28 +7,39 @@ import { FileEditor } from '../files/FileEditor'
 import { FilePanel } from '../files/FilePanel'
 import { GameScreen } from '../GameScreen'
 import { RestartIcon } from '../icons'
+import { exampleStart, REFERENCE } from '../reference/commands'
+import { Rich } from '../rich'
 import { useGame } from '../store'
 import { Terminal } from '../terminal/Terminal'
 
-type Start = 'empty' | 'bakery'
+type Start = 'empty' | 'bakery' | 'example'
 
 /** The bakery site after the merge level: two lines meeting at an interchange. */
 const bakery = (): RepoState => targetState(levelById('merge')!)
 
-const starts: Record<Start, () => RepoState> = { empty: () => createRepo(), bakery }
-
-// Free play (#/peskovnik): the same screen as a level, without a goal or stars.
-export function Sandbox() {
+// Free play (#/peskovnik, or #/peskovnik/<command> from the reference): the same
+// screen as a level, without a goal or stars.
+export function Sandbox({ example }: { example?: string }) {
   const moves = useGame((s) => s.moves)
   const editing = useGame((s) => s.editing)
   const restart = useGame((s) => s.restart)
   const openSandbox = useGame((s) => s.openSandbox)
   const inLevel = useGame((s) => s.session !== null)
-  const [start, setStart] = useState<Start>('empty')
+  const entry = REFERENCE.find((e) => e.id === example)
+  const [start, setStart] = useState<Start>(entry ? 'example' : 'empty')
 
   useEffect(() => {
-    openSandbox(starts[start]())
-  }, [openSandbox, start])
+    if (start === 'example' && entry) openSandbox(exampleStart(entry))
+    else openSandbox(start === 'bakery' ? bakery() : createRepo())
+  }, [openSandbox, start, entry])
+
+  const options: [Start, string][] = [
+    ['empty', t('sandbox.startEmpty')],
+    ['bakery', t('sandbox.startBakery')],
+    ...(entry
+      ? [['example', t('sandbox.startExample', { name: entry.name })] as [Start, string]]
+      : []),
+  ]
 
   // Until the effect above runs, the store may still hold a level.
   if (inLevel) return null
@@ -62,11 +73,22 @@ export function Sandbox() {
         <>
           <section className="task">
             <h2 className="panel-label">{t('sandbox.taskTitle')}</h2>
-            <p className="task-body">{t('sandbox.taskBody')}</p>
+            <p className="task-body">
+              {start === 'example' && entry ? (
+                <Rich
+                  text={t('sandbox.exampleTask', {
+                    name: entry.name,
+                    command: entry.example.shown[0],
+                  })}
+                />
+              ) : (
+                t('sandbox.taskBody')
+              )}
+            </p>
             <fieldset className="setting sandbox-start">
               <legend className="setting-label">{t('sandbox.startLabel')}</legend>
               <div className="choice">
-                {(['empty', 'bakery'] as const).map((value) => (
+                {options.map(([value, label]) => (
                   <label key={value} className="choice-item">
                     <input
                       type="radio"
@@ -74,9 +96,7 @@ export function Sandbox() {
                       checked={start === value}
                       onChange={() => setStart(value)}
                     />
-                    <span>
-                      {value === 'empty' ? t('sandbox.startEmpty') : t('sandbox.startBakery')}
-                    </span>
+                    <span>{label}</span>
                   </label>
                 ))}
               </div>

@@ -4,13 +4,21 @@
 import { useSyncExternalStore } from 'react'
 
 export type Route =
-  { name: 'home' } | { name: 'levels' } | { name: 'level'; id: string } | { name: 'sandbox' }
+  | { name: 'home' }
+  | { name: 'levels' }
+  | { name: 'level'; id: string }
+  /** `example`: start from a command reference example. */
+  | { name: 'sandbox'; example?: string }
+  | { name: 'reference' }
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '')
   if (path === 'nivoi') return { name: 'levels' }
+  if (path === 'komande') return { name: 'reference' }
   // #/dev was the Phase 3 playground; it is the sandbox now.
   if (path === 'peskovnik' || path === 'dev') return { name: 'sandbox' }
+  const example = /^peskovnik\/([\w-]+)$/.exec(path)
+  if (example) return { name: 'sandbox', example: example[1] }
   const level = /^nivo\/([\w-]+)$/.exec(path)
   if (level) return { name: 'level', id: level[1] }
   return { name: 'home' }
@@ -25,7 +33,9 @@ export function href(route: Route): string {
     case 'level':
       return `#/nivo/${route.id}`
     case 'sandbox':
-      return '#/peskovnik'
+      return route.example ? `#/peskovnik/${route.example}` : '#/peskovnik'
+    case 'reference':
+      return '#/komande'
   }
 }
 

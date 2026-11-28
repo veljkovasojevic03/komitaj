@@ -4,6 +4,7 @@ import { PhoneNotice } from './PhoneNotice'
 import { useRoute } from './route'
 import { Home } from './screens/Home'
 import { LevelSelect } from './screens/LevelSelect'
+import { ReferencePage } from './screens/ReferencePage'
 import { Sandbox } from './screens/Sandbox'
 
 function Screen() {
@@ -17,7 +18,9 @@ function Screen() {
       // A new key per level gives every level a fresh terminal and editor.
       return <LevelScreen key={route.id} id={route.id} />
     case 'sandbox':
-      return <Sandbox />
+      return <Sandbox key={route.example ?? ''} example={route.example} />
+    case 'reference':
+      return <ReferencePage />
   }
 }
 

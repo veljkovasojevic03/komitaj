@@ -42,10 +42,11 @@ export function Home() {
             <a className="btn btn-lg" href={href({ name: 'levels' })}>
               {t('home.allLevels')}
             </a>
-            <a className="btn btn-lg" href={href({ name: 'sandbox' })}>
-              {t('sandbox.open')}
-            </a>
           </div>
+          <p className="home-more">
+            <a href={href({ name: 'sandbox' })}>{t('home.sandbox')}</a>
+            <a href={href({ name: 'reference' })}>{t('home.reference')}</a>
+          </p>
           {done > 0 && (
             <p className="home-progress">{t('home.progress', { done, total: levels.length })}</p>
           )}

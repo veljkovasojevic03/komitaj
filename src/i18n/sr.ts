@@ -27,6 +27,126 @@ export const sr = {
     progress: 'Napredak',
     progressNone: 'Još nema rešenih nivoa.',
   },
+  ref: {
+    open: 'Komande',
+    openLabel: 'Priručnik komandi',
+    title: 'Komande',
+    lead: 'Sve komande iz igre na jednom mestu: šta rade, u kom obliku se kucaju i primer sa izlazom koji daje pravi git.',
+    search: 'Traži komandu',
+    searchPlaceholder: 'npr. merge ili poništi',
+    none: 'Nijedna komanda ne odgovara pretrazi.',
+    close: 'Zatvori',
+    termsTitle: 'Kako se navodi commit',
+    terms:
+      '`HEAD`: commit na kome se trenutno nalaziš.\n`HEAD~1`: commit pre njega, `HEAD~2`: dva pre, i tako dalje.\n`0f94510`: hash, kod commit-a; dovoljno je prvih 7 znakova.\n`main`, `jelovnik`: ime grane znači poslednji commit te grane.',
+    forms: 'Oblici',
+    example: 'Primer',
+    warn: 'Pažnja',
+    learnIn: 'Nivo {n}: {title}',
+    tryIt: 'Probaj u peskovniku',
+    groups: {
+      start: 'Početak',
+      save: 'Snimanje',
+      branches: 'Grane',
+      merge: 'Spajanje',
+      undo: 'Poništavanje',
+      history: 'Prepravljanje istorije',
+      shell: 'Fajlovi u terminalu',
+    },
+    entries: {
+      init: {
+        what: 'Pravi novi repozitorijum u trenutnom folderu: od tada Git prati sve promene u njemu. Radi se jednom, na početku projekta.',
+        forms: '`git init`: pravi repozitorijum sa prvom granom main.',
+        warn: '',
+      },
+      status: {
+        what: 'Pokazuje stanje fajlova: šta je spremno za commit, šta je izmenjeno, a šta Git još ne prati. Najkorisnija komanda kad nije jasno šta se dešava.',
+        forms:
+          '`git status`: duži opis, sa savetima.\n`git status -s`: kratko, jedan red po fajlu (A dodat, M izmenjen, ?? nepraćen).',
+        warn: '',
+      },
+      add: {
+        what: 'Stavlja izmene u staging area, tj. bira šta ulazi u sledeći commit.',
+        forms:
+          '`git add fajl`: jedan fajl (može i više imena odjednom).\n`git add .`: sve izmene u folderu.',
+        warn: '',
+      },
+      commit: {
+        what: 'Pravi snimak svega iz staging area, sa porukom koja kaže šta je promenjeno. Grana na kojoj se nalaziš pomera se na novi commit.',
+        forms:
+          '`git commit -m "poruka"`: commit sa porukom; poruka sa razmacima mora pod navodnike.\n`git commit -am "poruka"`: prvo doda sve izmenjene praćene fajlove, pa napravi commit.',
+        warn: '',
+      },
+      log: {
+        what: 'Ispisuje istoriju commit-ova, od najnovijeg ka starijim.',
+        forms: '`git log`: ceo opis svakog commit-a.\n`git log --oneline`: jedan red po commit-u.',
+        warn: '',
+      },
+      diff: {
+        what: 'Pokazuje šta se tačno promenilo u fajlovima, red po red: `-` je obrisan red, `+` dodat.',
+        forms: '`git diff`: izmene koje još nisu u staging area.',
+        warn: '',
+      },
+      rm: {
+        what: 'Briše fajl iz foldera i odmah tu promenu stavlja u staging area.',
+        forms: '`git rm fajl`: briše fajl; sledeći commit beleži brisanje.',
+        warn: '',
+      },
+      branch: {
+        what: 'Grana je ime koje pokazuje na jedan commit. Ova komanda pravi, nabraja i briše grane, ali ne prebacuje na njih.',
+        forms:
+          '`git branch`: spisak grana; zvezdica je trenutna.\n`git branch ime`: nova grana na trenutnom commit-u.\n`git branch -d ime`: briše granu (samo ako je spojena); `-D` briše svakako.',
+        warn: '',
+      },
+      switch: {
+        what: 'Prebacuje na drugu granu: fajlovi u folderu postaju kao na toj grani.',
+        forms:
+          '`git switch ime`: prelazak na granu.\n`git switch -c ime`: pravi granu i odmah prelazi na nju.\n`git switch --detach commit`: odlazak na stari commit (detached HEAD).',
+        warn: '',
+      },
+      checkout: {
+        what: 'Starija komanda koja radi više stvari: prelazi na granu, ili vodi HEAD na stari commit (detached HEAD).',
+        forms:
+          '`git checkout ime`: isto kao git switch ime.\n`git checkout -b ime`: isto kao git switch -c ime.\n`git checkout commit`: detached HEAD na tom commit-u.',
+        warn: 'Commit-ovi napravljeni u detached HEAD stanju nemaju granu. Sačuvaj ih sa `git switch -c ime` pre nego što odeš na drugu granu.',
+      },
+      merge: {
+        what: 'Spaja drugu granu u granu na kojoj se nalaziš. Ako trenutna grana nije išla dalje, to je fast-forward; inače nastaje merge commit sa dva roditelja.',
+        forms:
+          '`git merge ime`: spaja granu ime u trenutnu.\n`git merge --abort`: prekida merge sa konfliktom i vraća sve kao pre.',
+        warn: '',
+      },
+      conflict: {
+        what: 'Kad obe grane menjaju iste linije, Git zastane usred merge-a i u fajl upiše obe verzije između markera. Rešava se ručno: izmeni fajl, obriši markere, pa `git add` i `git commit`.',
+        forms:
+          '`<<<<<<< HEAD`: početak verzije sa tvoje grane.\n`=======`: granica između dve verzije.\n`>>>>>>> grana`: kraj verzije sa druge grane.',
+        warn: 'Ne commit-uj fajl u kome su ostali markeri: Git to dozvoljava, ali je fajl onda pokvaren.',
+      },
+      revert: {
+        what: 'Pravi novi commit koji poništava izmene nekog starog. Istorija ostaje netaknuta, pa je bezbedan i na granama koje dele drugi.',
+        forms:
+          '`git revert commit`: poništava izmene tog commit-a, npr. `git revert HEAD` za poslednji.',
+        warn: '',
+      },
+      reset: {
+        what: 'Vraća granu na stariji commit. Opcija određuje šta se dešava sa izmenama iz commit-ova koji su preskočeni.',
+        forms:
+          '`git reset --soft commit`: izmene ostaju u staging area (zgodno za spajanje commit-ova).\n`git reset commit`: isto što i `--mixed`; izmene ostaju u fajlovima, van staging area.\n`git reset --hard commit`: vraća i fajlove; necommit-ovane izmene se gube.\n`git reset fajl`: vadi fajl iz staging area, izmena u fajlu ostaje.',
+        warn: '`--hard` briše necommit-ovan rad zauvek. Reset menja istoriju, zato ga koristi samo za commit-ove koje još nisi podelio sa drugima.',
+      },
+      rebase: {
+        what: 'Ponovo primenjuje commit-ove trenutne grane na vrh druge grane, pa istorija postaje prava linija. Commit-ovi dobijaju nove hash-eve.',
+        forms: '`git rebase grana`: premešta trenutnu granu na vrh grane grana.',
+        warn: 'Rebase menja istoriju: ne radi ga na granama koje drugi već koriste.',
+      },
+      files: {
+        what: 'Obične komande terminala za pravljenje i čitanje fajlova. Ne broje se kao potezi. Fajl možeš da izmeniš i klikom na njega u listi fajlova.',
+        forms:
+          '`touch fajl`: pravi prazan fajl.\n`echo "tekst" > fajl`: upisuje tekst (briše stari sadržaj).\n`echo "tekst" >> fajl`: dodaje red na kraj.\n`cat fajl`: ispisuje sadržaj.\n`ls`: spisak fajlova.\n`rm fajl`: briše fajl.\n`clear`: čisti terminal, `help`: spisak komandi.',
+        warn: '',
+      },
+    },
+  },
   phone: {
     notice:
       'Komitaj je najbolji na računaru, sa tastaturom i širokim ekranom. Na telefonu sve radi, ali mapa i terminal su tesni.',
@@ -42,6 +162,9 @@ export const sr = {
     startLabel: 'Kreni od',
     startEmpty: 'Praznog foldera',
     startBakery: 'Sajta pekare',
+    startExample: 'Primera: {name}',
+    exampleTask:
+      'Repozitorijum je spreman za primer iz priručnika ({name}). Probaj `{command}`, pa slobodno nastavi dalje.',
     reset: 'Kreni ispočetka',
     moves: 'Git komandi: {count}',
     open: 'Peskovnik',
@@ -98,6 +221,8 @@ export const sr = {
     continue: 'Nastavi: {title}',
     replay: 'Igraj ispočetka',
     allLevels: 'Svi nivoi',
+    sandbox: 'Peskovnik: slobodno vežbanje',
+    reference: 'Komande: priručnik sa primerima',
     progress: 'Rešeno {done} od {total} nivoa',
   },
   select: {
@@ -432,7 +557,7 @@ export const sr = {
     shellNoSuchFile: 'Fajl {file} ne postoji. Proveri ime sa ls.',
     shellInvalidName: 'Ime fajla {file} nije dozvoljeno. U igri nema foldera, samo obični fajlovi.',
     parseError: 'Komanda nije potpuna. Proveri da li si zatvorio navodnike.',
-    help: 'Git: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset, rebase, rm. Fajlovi: touch, echo "tekst" > fajl, cat, ls, rm, clear. Tab dopunjava komande, grane i fajlove.',
+    help: 'Git: init, add, status, commit, log, branch, switch, checkout, diff, merge, revert, reset, rebase, rm. Fajlovi: touch, echo "tekst" > fajl, cat, ls, rm, clear. Tab dopunjava komande, grane i fajlove. Objašnjenja i primere svake komande daje knjiga u gornjoj traci.',
     mergeAlreadyUpToDate: 'Grana {branch} je već sadržana u tvojoj grani. Nema šta da se spoji.',
     mergeFastForward:
       'Fast-forward: tvoja grana je samo pomerena napred do {to}. Novi commit nije potreban.',
