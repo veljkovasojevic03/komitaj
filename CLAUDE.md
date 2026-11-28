@@ -8,8 +8,21 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**MVP complete (Phases 1-7 done and pushed; the user played all 12 levels). Next is the post-MVP
-Phase 8 (fake GitHub): plan it with the user first, nothing is decided yet.**
+**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) planned, not started:**
+1. Engine remotes: clone, remote, fetch, push (-u), pull, `origin/*`, rejected push; git-compare
+   against real bare repos. A scripted "kolega" pushes to the server inside levels.
+2. UI: `origin/*` markers on the map; the site "Depo" (own transit look, never GitHub's branding;
+   the UI says plainly it stands in for GitHub, e.g. "Depo je naš GitHub u igri") as a tab
+   "Fajlovi | Depo" next to the files panel, plus a "Proširi" full-view overlay (Esc closes); not
+   a browser tab, so push → site update → map change are seen together.
+3. Levels 13-18 (clone, push, fetch, pull, rejected push, push -u). 4. Pull requests, review, Merge
+   button, PR conflict, fork (levels 19-21). 5. Final project level: one bakery "work day" in 8-10
+   stages (clone, feature branch, commits, push + PR, review fix, kolega changes main → conflict,
+   merge PR, pull, revert a bug, clean up branches), commands repeat. Each stage: task, 3 hints,
+   a "Zašto sada" line. Always open; progress saved per stage ("Počni ponovo" resets only the
+   current stage); stars for the whole project. Needs multi-stage support in the level system.
+Open question to verify in real git before coding: `git pull` on divergent branches (newer git
+errors without pull.rebase config). Push after each part, with the user's yes each time.
 Work one phase at a time; wait for user confirmation before starting the next.
 
 ## Stack
