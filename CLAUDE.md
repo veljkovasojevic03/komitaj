@@ -8,8 +8,8 @@ The user is learning Git: verify git behavior with tests or real git, never from
 
 ## Current phase
 
-**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) in progress: parts 1-3 done
-and pushed, part 4 done (committed locally, not pushed), part 5 not started:**
+**MVP complete (Phases 1-7 done and pushed). Phase 8 (fake GitHub) complete: parts 1-4 pushed,
+part 5 committed locally, not pushed. Next: Phase 9 (English), after the user confirms.**
 
 1. Done: engine remotes (clone, remote, fetch, push, pull, config pull.\*), `origin/*`, tracking,
    rejected push; `tests/git-compare/scenarios-remote.ts` against real bare repos. Colleague:
@@ -29,11 +29,13 @@ and pushed, part 4 done (committed locally, not pushed), part 5 not started:**
    (`Step = string | DepoAction`; `meanwhile` triggers `depo:<type>`, entries run in order),
    goal aspect `pulls`; Depo dialog tabs "Kod | Pull request-ovi", repo picker, Fork;
    `tests/e2e/steps.ts` clicks Depo steps, the keyboard test does them with keys.
-5. Final project level: one bakery "work day" in 8-10
-   stages (clone, feature branch, commits, push + PR, review fix, kolega changes main → conflict,
-   merge PR, pull, revert a bug, clean up branches), commands repeat. Each stage: task, 3 hints,
-   a "Zašto sada" line. Always open; progress saved per stage ("Počni ponovo" resets only the
-   current stage); stars for the whole project. Needs multi-stage support in the level system.
+5. Done: the final project "Radni dan u pekari" (`src/levels/project.ts`, `#/projekat`,
+   `src/ui/project/`): 10 stages (clone, branch, commit, push + PR, review fix, colleague changes
+   main → conflict, Merge, pull, revert a bug, delete branches). A stage is a `Playable` (a level
+   without its own texts) that starts from the project setup plus the earlier stages' solutions,
+   so "Kreni etapu ispočetka" resets only that stage. Texts in `project.stages.<id>` (title,
+   task, hint1, hint2, why). Progress per stage in `komitaj.project` (latest moves and hints);
+   stars for the whole project (`projectStars`). Always open, the terminus of the level list.
 
 Push after each part, with the user's yes each time. Work one phase at a time; wait for user
 confirmation before starting the next.
@@ -51,7 +53,8 @@ config) + Prettier. Node 24 (`.nvmrc`). i18n: own typed dictionary (`src/i18n`),
 src/engine/   pure TS git simulator (no React/DOM/Node imports; enforced by ESLint)
 src/levels/   one data file per level (NN-id.ts) + registry (index.ts) + goal.ts (matcher, stars)
 src/ui/       React components and styles (graph/ layout + SVG map, terminal/, files/, depo/ (the Depo site), level/,
-              screens/ home + level select, store.ts game state, progress.ts, route.ts hash routes,
+              screens/ home + level select, project/ the final project, store.ts game state,
+              progress.ts + projectProgress.ts, route.ts hash routes,
               theme.css tokens, app.css + screens.css, explain.ts maps engine codes to Serbian text)
 src/i18n/     sr.ts (source of truth for keys), t() / format()
 scripts/      dev scripts against a running app: screenshot.mjs (review shots), readme-media.mjs
@@ -109,8 +112,9 @@ Unit tests sit next to the code as `*.test.ts`.
   merge that stops on a conflict (typos cost nothing). Goal aspect `resolved`: no merge in progress and
   no conflict markers in files or the last commit. 3★ at ≤ optimal, 2★ at ≤ optimal+2. Hints: step 2 caps at 2★, step 3 at 1★;
   hints survive a restart.
-- Routes (hash): `#/` home, `#/nivoi` level list, `#/nivo/<id>` level, `#/peskovnik` sandbox
-  (`#/dev` is an alias). Progress: `komitaj.progress` in localStorage (best stars, then fewest moves).
+- Routes (hash): `#/` home, `#/nivoi` level list, `#/nivo/<id>` level, `#/projekat` final
+  project, `#/peskovnik` sandbox (`#/dev` is an alias). Progress: `komitaj.progress` in
+  localStorage (best stars, then fewest moves), `komitaj.project` for the project's stages.
 - Settings (`src/ui/settings.ts`, gear in the top bar): theme system/light/dark, map side, sound
   (off by default; Web Audio tones in `sound.ts`), progress reset. Keys `komitaj.theme|layout|sound`.
 - Terminal: Tab completes commands, git subcommands, flags, branches and files, but only when the

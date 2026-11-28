@@ -10,12 +10,20 @@ are stations, merges are interchanges, and HEAD is the red "Vi ste ovde" (you ar
 
 ## What is in it
 
-- **12 levels** with a small story (a website for the "Kifla" bakery), each with a concept intro, a
+- **21 levels** with a small story (a website for the "Kifla" bakery), each with a concept intro, a
   real-life analogy, a task, three-step hints, stars, and a closing "on your computer" section that
   shows the same commands in a real terminal: `init`, `add`/`status`, `commit`/`log`, branches,
   fast-forward and three-way merges, a merge conflict solved in the built-in editor, `revert`,
-  detached HEAD, `reset --soft` and `--hard`, and `rebase`.
-- **A sandbox** with no goal, starting from an empty folder or a finished bakery repository.
+  detached HEAD, `reset --soft` and `--hard`, and `rebase`; then teamwork: `clone`, `push`,
+  `fetch`, `pull`, a rejected push, `push -u`, pull requests with review, a pull request
+  conflict and a fork.
+- **The Depo**, the game's stand-in for GitHub, beside the files: the server's history and files,
+  pull requests, reviews, the Merge button and forks. A scripted colleague pushes, reviews and
+  merges while you play.
+- **A final project**: one work day at the bakery in 10 stages that use everything together, each
+  with its task, hints and a "why now" line; progress is kept per stage.
+- **A sandbox** with no goal, starting from an empty folder, a finished bakery repository or a
+  project on the Depo.
 - **Terminal output that matches real git** (English, as you will see it later), with a Serbian
   explanation under every command, Tab completion and "did you mean" suggestions.
 - **Commit hashes identical to real git**: the engine builds real SHA-1 object ids.

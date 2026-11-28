@@ -230,6 +230,13 @@ Corners are small and square-ish: 6px for controls and chips, 4px for branch lab
 - **More repositories:** with a fork on the server a "Repozitorijum" picker appears in the panel and the dialog. "Fork" sits beside "Zatvori" only on a repository the player may not push to.
 - **Target card:** a level whose goal is only on the Depo shows the Depo's target map there, under "Na Depou, u owner/name:".
 
+### Final project
+
+- **Terminus:** the project is the last stop of the level list, drawn as an interchange (a tall pill) with "Rešeno etapa: n od 10" until it is done, then its stars.
+- **Intro:** the level intro's panel with the story, how the project works, the primary "Kreni od etape n" above the stage list. Stages are small stations: filled when solved, the red ring on the next one, dashed grey for the ones still waiting (disabled). Any solved stage can be opened again.
+- **Play:** the level's task card with an eyebrow "Etapa n od 10: title" and a soft "Zašto sada:" line under the task; the restart button says "Kreni etapu ispočetka".
+- **Stage done:** a short panel ("Etapa rešena!", moves, the "why"), "Sledeća etapa" focused. The last stage shows the project's done panel with its stars.
+
 ### Terminal (departure board)
 
 - Commands echo with a git-style prompt (`pekara (main|MERGING) $`), git output stays English, `fatal:`/`error:`/`CONFLICT` lines turn Board Error, hints turn Board Soft.
