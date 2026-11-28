@@ -1,5 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import { LevelScreen } from './level/LevelScreen'
+import { PhoneNotice } from './PhoneNotice'
 import { useRoute } from './route'
 import { Home } from './screens/Home'
 import { LevelSelect } from './screens/LevelSelect'
@@ -25,6 +26,7 @@ export function App() {
   // state changes appear instantly, so the graph still shows every change.
   return (
     <MotionConfig reducedMotion="user">
+      <PhoneNotice />
       <Screen />
     </MotionConfig>
   )

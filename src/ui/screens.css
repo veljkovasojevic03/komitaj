@@ -604,6 +604,80 @@ code {
   gap: var(--space-3);
 }
 
+/* Narrower desktops and landscape tablets: a smaller target card leaves room for the map. */
+@media (max-width: 1200px) {
+  .goal-card {
+    width: 260px;
+  }
+
+  .goal-card .goal-map {
+    height: 140px;
+  }
+}
+
+/* Phones: a dismissible note above the screen; hidden on larger screens. */
+.phone-notice {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .phone-notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--line-3);
+    color: var(--line-3-on);
+    font-size: var(--text-sm);
+  }
+
+  .phone-notice p {
+    margin: 0;
+  }
+
+  .phone-notice .btn {
+    flex: none;
+  }
+
+  /* Basic phone view: one scrolling column; the map and terminal get fixed heights. */
+  .app,
+  .app[data-layout='graph-right'] {
+    height: auto;
+    min-height: 0;
+    grid-template-rows: 64px auto auto;
+  }
+
+  .map-area > .graph-scroll {
+    flex: none;
+    height: 300px;
+  }
+
+  .side {
+    grid-template-rows: auto 380px auto;
+  }
+
+  /* The target card would cover the small map, so it moves under it. */
+  .map-area .goal-card {
+    position: static;
+    width: auto;
+    margin-top: var(--space-3);
+  }
+
+  .topbar-link-text,
+  .badge {
+    display: none;
+  }
+
+  .page-body,
+  .home {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .home-title {
+    font-size: 2.25rem;
+  }
+}
+
 @media (max-width: 900px) {
   .home {
     grid-template-columns: minmax(0, 1fr);

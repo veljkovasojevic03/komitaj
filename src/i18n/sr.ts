@@ -27,6 +27,11 @@ export const sr = {
     progress: 'Napredak',
     progressNone: 'Još nema rešenih nivoa.',
   },
+  phone: {
+    notice:
+      'Komitaj je najbolji na računaru, sa tastaturom i širokim ekranom. Na telefonu sve radi, ali mapa i terminal su tesni.',
+    ok: 'U redu',
+  },
   sandbox: {
     badge: 'Peskovnik',
     title: 'Peskovnik',

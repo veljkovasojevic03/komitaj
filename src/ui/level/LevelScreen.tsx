@@ -169,9 +169,14 @@ function Session({ session }: { session: LevelSession }) {
     <GameScreen
       bar={
         <>
-          <a className="topbar-link" href={href({ name: 'levels' })}>
+          <a
+            className="topbar-link"
+            href={href({ name: 'levels' })}
+            aria-label={t('level.back')}
+            title={t('level.back')}
+          >
             <BackIcon />
-            {t('level.back')}
+            <span className="topbar-link-text">{t('level.back')}</span>
           </a>
           <span className="badge">{t('level.number', { n: levelNumber(level.id) })}</span>
           <span className="topbar-title">{levelText(level.id, 'title')}</span>
