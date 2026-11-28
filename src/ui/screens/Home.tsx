@@ -1,5 +1,5 @@
 import { t } from '../../i18n'
-import { levels } from '../../levels'
+import { levelById, levels } from '../../levels'
 import { targetState } from '../../levels/goal'
 import { CommitGraph } from '../graph/CommitGraph'
 import { levelText } from '../levelText'
@@ -7,8 +7,8 @@ import { useProgress } from '../progress'
 import { href } from '../route'
 import { TopBar } from '../TopBar'
 
-// The finished last level makes the hero map: two lines meeting at an interchange.
-const heroRepo = targetState(levels[levels.length - 1]).git
+// The finished merge level makes the hero map: two lines meeting at an interchange.
+const heroRepo = targetState(levelById('merge')!).git
 
 export function Home() {
   const progress = useProgress((s) => s.progress)
