@@ -3,10 +3,10 @@ import { repoName } from '../../src/engine'
 import { levels } from '../../src/levels'
 import type { Step } from '../../src/levels/types'
 
-/** Press Tab until the element with this accessible name has focus. */
-async function tabTo(page: Page, name: string | RegExp, max = 40) {
+/** Press Tab (or another key, e.g. Shift+Tab) until the element with this name has focus. */
+async function tabTo(page: Page, name: string | RegExp, max = 40, key = 'Tab') {
   for (let i = 0; i < max; i++) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(key)
     // Accessible name, roughly: aria-label, else the <label> text, else the element's text.
     // (A string, because the test files compile without the DOM types.)
     const label = String(
@@ -146,7 +146,10 @@ test('the whole game can be finished with the keyboard only', async ({ page, bro
     }
   }
 
-  await tabTo(page, 'Svi nivoi')
+  // The last level leads on to the final project; back up from there to "Svi nivoi"
+  // (forward, Firefox's Tab leaves the page for the browser's own controls).
+  await expect(page.getByRole('link', { name: 'Završni projekat' })).toBeFocused()
+  await tabTo(page, 'Svi nivoi', 60, 'Shift+Tab')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('img', { name: 'Zvezdice: 3 od 3' })).toHaveCount(levels.length)
 })

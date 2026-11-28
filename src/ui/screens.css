@@ -762,6 +762,107 @@ code {
   white-space: nowrap;
 }
 
+/* The final project is the terminus: an interchange, where every line meets. */
+.stop-project .stop-disc {
+  width: 36px;
+  height: 52px;
+  border-radius: 18px;
+}
+
+.stop-project .stop-summary {
+  font-family: var(--font-sans);
+}
+
+/* Project stages: a short line of stations in the intro panel. */
+.stages {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.stage-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.stage-btn:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.stage-btn:disabled {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.stage-btn[aria-current='step'] {
+  background: var(--surface);
+  font-weight: 800;
+}
+
+.stage-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--station-ring);
+  border-radius: 50%;
+  background: var(--station-fill);
+}
+
+.stage-done .stage-dot {
+  background: var(--station-ring);
+  box-shadow: inset 0 0 0 2px var(--station-fill);
+}
+
+.stage-next .stage-dot {
+  outline: 3px solid var(--here);
+  outline-offset: 2px;
+}
+
+.stage-locked .stage-dot {
+  border-color: var(--ghost);
+  border-style: dashed;
+}
+
+.stage-n {
+  min-width: 1.6em;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+}
+
+.stage-title {
+  flex: 1;
+}
+
+.stage-status {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+/* "Zašto sada" under a stage's task. */
+.why {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.why-label {
+  color: var(--ink);
+  font-weight: 800;
+}
+
 .confirm {
   display: flex;
   flex-wrap: wrap;

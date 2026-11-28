@@ -1,6 +1,7 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { LevelScreen } from './level/LevelScreen'
 import { PhoneNotice } from './PhoneNotice'
+import { ProjectScreen } from './project/ProjectScreen'
 import { useRoute } from './route'
 import { Home } from './screens/Home'
 import { LevelSelect } from './screens/LevelSelect'
@@ -21,6 +22,8 @@ function Screen() {
       return <Sandbox key={route.example ?? ''} example={route.example} />
     case 'reference':
       return <ReferencePage />
+    case 'project':
+      return <ProjectScreen />
   }
 }
 

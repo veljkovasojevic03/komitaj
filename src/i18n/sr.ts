@@ -344,6 +344,7 @@ export const sr = {
     lead: 'Preporučeni redosled je odozgo nadole, ali možeš da otvoriš bilo koji nivo.',
     number: 'Nivo {n}',
     unsolved: 'Nije rešen',
+    stagesDone: 'Rešeno etapa: {done} od {count}',
     resetProgress: 'Obriši napredak',
     resetConfirm: 'Zvezdice sa svih nivoa biće obrisane.',
     resetYes: 'Obriši',
@@ -391,10 +392,123 @@ export const sr = {
     next: 'Sledeći nivo',
     retry: 'Igraj ponovo',
     lastLevel:
-      'To je bio poslednji nivo. Sada znaš osnove Git-a: snimke, grane, spajanje, poništavanje i rebase. Uskoro stiže peskovnik za slobodno vežbanje, a kasnije i GitHub.',
+      'To je bio poslednji nivo. Sada znaš Git i rad sa Depoom. Ostaje završni projekat: radni dan u pekari, u kome se sve to koristi zajedno.',
+    toProject: 'Završni projekat',
     notFound: 'Taj nivo ne postoji.',
     markersCommitted:
       'U fajlovima su ostali markeri konflikta (<<<<<<<, =======, >>>>>>>). Pravi git bi to dozvolio, ali sajt bi bio pokvaren. Kreni nivo ispočetka i obriši markere pre git add.',
+  },
+  project: {
+    badge: 'Projekat',
+    title: 'Radni dan u pekari',
+    summary: 'sve komande zajedno',
+    card: 'Završni projekat: sve iz nivoa u jednom radnom danu, u {count} etapa.',
+    story:
+      'Pekara uvodi novu ponudu: torte po porudžbini. Posao ide kao u pravom timu: preuzimaš projekat sa Depoa, radiš na svojoj grani, šalješ pull request i kolega ga pregleda. Usput stiže konflikt, a na kraju i greška koju treba poništiti.',
+    how: 'Projekat ima {count} etapa. Svaka ima svoj zadatak, tri saveta i red „Zašto sada“. Napredak se čuva posle svake etape, a „Počni ponovo“ vraća samo etapu u kojoj si. Svaka etapa kreće od urednog stanja projekta, pa poruke commit-ova iz ranijih etapa mogu da budu malo drugačije od otkucanih. Zvezdice se dobijaju za ceo projekat.',
+    stagesTitle: 'Etape',
+    stage: 'Etapa {n} od {count}',
+    stageShort: 'Etapa {n}',
+    status: {
+      done: 'rešena',
+      next: 'na redu',
+      locked: 'čeka',
+    },
+    start: 'Kreni od etape {n}',
+    open: 'Otvori etapu {n}: {title}',
+    why: 'Zašto sada',
+    stageDoneTitle: 'Etapa rešena!',
+    stageMoves: 'Git komandi: {count} (najmanje: {optimal}).',
+    nextStage: 'Sledeća etapa',
+    retryStage: 'Ponovi etapu',
+    allStages: 'Sve etape',
+    doneTitle: 'Radni dan je gotov!',
+    doneMoves: 'Ukupno git komandi: {count} (najmanje: {optimal}).',
+    learned:
+      'Radni dan u timu: clone ili pull, grana, commit-ovi, push, pull request, pregled, Merge, pull.\nKonflikt se rešava na svojoj grani, pre spajanja.\nGreška na zajedničkoj grani se poništava sa revert, ne sa reset.\nSpojene grane se brišu i lokalno i na serveru.',
+    real: 'Ovako izgleda i pravi radni dan sa GitHub-om. Jedina veća razlika: tamo uz pull request često rade i automatske provere (testovi), pre nego što dugme Merge postane zeleno.',
+    restart: 'Kreni etapu ispočetka',
+    stages: {
+      jutro: {
+        title: 'Jutro: preuzmi projekat',
+        task: 'Na računaru još nema projekta. Preuzmi ga sa Depoa: `git clone https://depo.komitaj/kifla/pekara.git`.',
+        hint1: 'Projekat sa servera se preuzima jednom komandom, koja napravi i folder.',
+        hint2: '`git clone` i adresa sa Depoa (Tab je dopunjava).',
+        why: 'Rad počinje od najnovijeg stanja sa servera; posle clone-a je cela istorija na tvom računaru.',
+      },
+      grana: {
+        title: 'Grana za torte',
+        task: 'Napravi granu `torte` i pređi na nju. Na njoj napravi fajl torte.txt sa tekstom `Torte po porudžbini` i snimi ga u commit.',
+        hint1: 'Jedna komanda pravi granu i prelazi na nju. Zatim fajl, add i commit.',
+        hint2:
+          '`git switch -c torte`, `echo "Torte po porudžbini" > torte.txt`, `git add torte.txt`, `git commit -m "Torte po porudžbini"`.',
+        why: 'Novi posao ide na svoju granu: main ostaje ispravan, i na sajtu, dok torte nisu spremne.',
+      },
+      cena: {
+        title: 'Cena torte',
+        task: 'Na grani torte dodaj red `torta 1500` na kraj fajla cene.txt i snimi izmenu u commit.',
+        hint1: 'Fajl koji Git već prati može da se doda i snimi jednom komandom (`-a`).',
+        hint2: '`echo "torta 1500" >> cene.txt`, pa `git commit -am "Cena torte"`.',
+        why: 'Mali, odvojeni commit-ovi: svaki kaže jednu stvar, pa se lako pregleda i po potrebi poništi.',
+      },
+      predlog: {
+        title: 'Na Depo i na pregled',
+        task: 'Pošalji granu torte na Depo tako da je prati (`-u`), pa na Depou otvori pull request iz torte u main.',
+        hint1:
+          'Nova grana mora prvo na server, sa `-u`, da bi kasnije bio dovoljan običan push. Pull request se pravi na Depou (Proširi, Pull request-ovi).',
+        hint2: '`git push -u origin torte`, pa na Depou Novi pull request iz torte u main.',
+        why: 'U main na Depou ništa ne ulazi bez pregleda, a pregled počinje pull request-om.',
+        review: 'Dobro izgleda! Dopiši u torte.txt i rok: red „Rok: dva dana“.',
+      },
+      ispravka: {
+        title: 'Ispravka posle pregleda',
+        task: 'Kolega u pregledu traži izmenu (komentar je na Depou). Dodaj red `Rok: dva dana` na kraj fajla torte.txt, snimi commit i pošalji ga.',
+        hint1:
+          'Izmena ide na istu granu. Pull request prati granu, pa se posle push-a sam ažurira.',
+        hint2: '`echo "Rok: dva dana" >> torte.txt`, `git commit -am "Rok za torte"`, `git push`.',
+        why: 'Pregled je razgovor: popravka je samo još jedan commit na istoj grani.',
+        review: 'Sad je sve tu. Odobravam.',
+      },
+      konflikt: {
+        title: 'Kolega je menjao main',
+        task: 'Kolega je u međuvremenu na main dodao pitu, u isti fajl i na isto mesto, pa pull request ima konflikt. Na grani torte spoji najnoviji main, reši konflikt tako da ostanu sve tri cene (kifla, pita, torta) i pošalji granu.',
+        hint1:
+          'Prvo preuzmi novi main sa Depoa, pa ga spoji u svoju granu. U konfliktu zadrži oba nova reda.',
+        hint2:
+          '`git fetch`, `git merge origin/main`, u cene.txt ostavi redove `kifla 60`, `pita 300` i `torta 1500` (bez markera), pa `git add cene.txt`, `git commit -m "Spojen main"` i `git push`.',
+        why: 'Konflikt rešava onaj ko zna šta treba da ostane, na svom računaru i pre spajanja.',
+      },
+      spajanje: {
+        title: 'Spajanje',
+        task: 'Pull request je odobren i više nema konflikata. Spoji ga dugmetom Merge na Depou.',
+        hint1: 'Na Depou: Proširi, Pull request-ovi, pa pull request #1.',
+        hint2: 'Klikni Merge pull request.',
+        why: 'Tek posle pregleda i bez konflikata posao ulazi u main, za ceo tim.',
+      },
+      osvezi: {
+        title: 'Svež main',
+        task: 'Merge se desio na Depou, a tvoj računar to još ne zna. Pređi na main i dovuci najnovije stanje.',
+        hint1: 'Prvo na granu main, pa jedna komanda koja preuzme i spoji.',
+        hint2: '`git switch main`, pa `git pull`.',
+        why: 'Posle spajanja na serveru lokalni main se osvežava pull-om, da sledeći posao krene od najnovijeg.',
+      },
+      greska: {
+        title: 'Greška na sajtu',
+        task: 'Kolega je poslao nove cene sa greškom: kifla košta 600 umesto 60. Preuzmi taj commit, poništi ga novim commit-om (revert) i pošalji ispravku na Depo.',
+        hint1:
+          'Greška je već na Depou i drugi je imaju, pa se istorija ne prepravlja: pravi se novi commit koji je poništava.',
+        hint2: '`git pull`, `git revert HEAD`, pa `git push`.',
+        why: 'Na zajedničkoj grani nema reset-a: revert ispravlja grešku bez menjanja istorije koju drugi već imaju.',
+      },
+      ciscenje: {
+        title: 'Čišćenje grana',
+        task: 'Grana torte je spojena i više ne treba. Obriši je na svom računaru i na Depou.',
+        hint1:
+          'Lokalna grana se briše sa `git branch -d`, a grana na serveru push-om sa `--delete`.',
+        hint2: '`git branch -d torte`, pa `git push origin --delete torte`.',
+        why: 'Spojene grane se brišu da spisak ostane pregledan; njihovi commit-ovi ostaju u main.',
+      },
+    },
   },
   levels: {
     init: {

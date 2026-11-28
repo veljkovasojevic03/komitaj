@@ -1,10 +1,17 @@
 import { useState } from 'react'
 import { t } from '../i18n'
 import { useProgress } from './progress'
+import { useProjectProgress } from './projectProgress'
 
 /** "Obriši napredak" with an inline confirmation. */
 export function ResetProgress() {
-  const reset = useProgress((s) => s.reset)
+  const resetLevels = useProgress((s) => s.reset)
+  const resetProject = useProjectProgress((s) => s.reset)
+  // Levels and the final project go together.
+  const reset = () => {
+    resetLevels()
+    resetProject()
+  }
   const [asking, setAsking] = useState(false)
   if (!asking) {
     return (

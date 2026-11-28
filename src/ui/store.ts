@@ -14,7 +14,8 @@ import {
   type OutputLine,
   type RepoState,
 } from '../engine'
-import type { Level } from '../levels'
+import type { Playable } from '../levels/types'
+import { STAGES } from '../levels/project'
 import {
   countsAsMove,
   gitSubcommand,
@@ -28,6 +29,7 @@ import {
 import { t } from '../i18n'
 import { explanationText } from './explain'
 import { useProgress, type LevelResult } from './progress'
+import { useProjectProgress } from './projectProgress'
 import { playSound, soundFor } from './sound'
 
 export interface TerminalEntry {
@@ -42,7 +44,9 @@ export interface TerminalEntry {
 }
 
 export interface LevelSession {
-  level: Level
+  level: Playable
+  /** Index of the project stage being played; missing for a level. */
+  stage?: number
   /** The target shown on the map (the solution's). */
   target: RepoState
   /** Every accepted end state (the solution's and the alternatives'). */
@@ -81,7 +85,8 @@ interface GameState {
   restart: () => void
   /** Free play without a goal (the sandbox), from an empty folder or a given repo. */
   openSandbox: (start?: RepoState) => void
-  openLevel: (level: Level) => void
+  /** Open a level, or with `stage` a stage of the final project. */
+  openLevel: (level: Playable, stage?: number) => void
   beginLevel: () => void
   takeHint: () => void
 }
@@ -180,7 +185,11 @@ export const useGame = create<GameState>((set, get) => {
     if (session?.phase !== 'play') return
     if (!goalMet(session.level.goal, repo, session.targets, new Set(used))) return
     const result: LevelResult = { stars: starsFor(session.level, moves, session.hints), moves }
-    useProgress.getState().record(session.level.id, result)
+    if (session.stage === undefined) useProgress.getState().record(session.level.id, result)
+    else {
+      const id = STAGES[session.stage].id
+      useProjectProgress.getState().finish(id, { moves, hints: session.hints })
+    }
     set({ session: { ...session, phase: 'done', result }, editing: null })
     playSound('done')
   }
@@ -262,11 +271,19 @@ export const useGame = create<GameState>((set, get) => {
     openSandbox: (start = createRepo()) =>
       set({ ...fresh(alone(start), get().eventSeq), history: [], session: null }),
 
-    openLevel: (level) => {
+    openLevel: (level, stage) => {
       const targets = targetStates(level)
       set({
         ...fresh(startWorld(level), get().eventSeq),
-        session: { level, target: targets[0], targets, phase: 'intro', hints: 0, result: null },
+        session: {
+          level,
+          stage,
+          target: targets[0],
+          targets,
+          phase: 'intro',
+          hints: 0,
+          result: null,
+        },
       })
     },
 

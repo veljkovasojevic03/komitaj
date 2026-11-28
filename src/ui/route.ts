@@ -10,11 +10,13 @@ export type Route =
   /** `example`: start from a command reference example. */
   | { name: 'sandbox'; example?: string }
   | { name: 'reference' }
+  | { name: 'project' }
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '')
   if (path === 'nivoi') return { name: 'levels' }
   if (path === 'komande') return { name: 'reference' }
+  if (path === 'projekat') return { name: 'project' }
   // #/dev was the Phase 3 playground; it is the sandbox now.
   if (path === 'peskovnik' || path === 'dev') return { name: 'sandbox' }
   const example = /^peskovnik\/([\w-]+)$/.exec(path)
@@ -36,6 +38,8 @@ export function href(route: Route): string {
       return route.example ? `#/peskovnik/${route.example}` : '#/peskovnik'
     case 'reference':
       return '#/komande'
+    case 'project':
+      return '#/projekat'
   }
 }
 

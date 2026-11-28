@@ -5,6 +5,10 @@ import { expect, type Page } from '@playwright/test'
 import { repoName } from '../../src/engine'
 import type { Step } from '../../src/levels/types'
 
+/** The heading of a finished level, project stage or project. */
+const solvedHeading = (page: Page) =>
+  page.getByRole('heading', { name: /^(Nivo rešen!|Etapa rešena!|Radni dan je gotov!)$/ })
+
 const repoLabel = (url: string) => `${repoName(url).owner}/${repoName(url).name}`
 
 /** Open the Depo dialog on the repository at `url`; returns the dialog. */
@@ -54,7 +58,7 @@ export async function playStep(page: Page, step: Step) {
       await expect(
         dialog
           .getByRole('heading', { name: new RegExp(`^#[0-9]+ ${step.title}`) })
-          .or(page.getByRole('heading', { name: 'Nivo rešen!' })),
+          .or(solvedHeading(page)),
       ).toBeVisible()
       break
     }
@@ -69,7 +73,7 @@ export async function playStep(page: Page, step: Step) {
       throw new Error('the player does not review in the levels')
   }
   // A step that finishes the level replaces the side column, Depo dialog included.
-  if (await page.getByRole('heading', { name: 'Nivo rešen!' }).count()) return
+  if (await solvedHeading(page).count()) return
   await page.keyboard.press('Escape')
 }
 

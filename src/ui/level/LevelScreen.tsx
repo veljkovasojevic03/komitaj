@@ -68,10 +68,17 @@ function stepText(step: Step): string {
   }
 }
 
-function Hints({ session }: { session: LevelSession }) {
+/** The texts of what is being played: a level's, or a project stage's. */
+export interface PlayTexts {
+  task: string
+  hint1: string
+  hint2: string
+}
+
+function Hints({ session, texts: own }: { session: LevelSession; texts: PlayTexts }) {
   const takeHint = useGame((s) => s.takeHint)
   const { level, hints } = session
-  const texts = [levelText(level.id, 'hint1'), levelText(level.id, 'hint2')]
+  const texts = [own.hint1, own.hint2]
   const caution = hints === 1 ? t('level.hintCap2') : hints === 2 ? t('level.hintCap1') : null
   return (
     <div className="hints">
@@ -104,7 +111,20 @@ function Hints({ session }: { session: LevelSession }) {
   )
 }
 
-function Play({ session }: { session: LevelSession }) {
+/** The task with its hints, the terminal (or the editor) and the files: the play phase. */
+export function Play({
+  session,
+  texts,
+  eyebrow,
+  children,
+}: {
+  session: LevelSession
+  texts: PlayTexts
+  /** Shown above the task, e.g. "Etapa 3 od 10". */
+  eyebrow?: React.ReactNode
+  /** More under the task, e.g. the stage's "Zašto sada". */
+  children?: React.ReactNode
+}) {
   const editing = useGame((s) => s.editing)
   // Markers committed by mistake: the merge is over but the level cannot be met.
   const markersCommitted = useGame(
@@ -114,14 +134,16 @@ function Play({ session }: { session: LevelSession }) {
   return (
     <>
       <section className="task" aria-labelledby="task-title">
+        {eyebrow}
         <h2 id="task-title" className="panel-label">
           {t('level.taskTitle')}
         </h2>
         <p className="task-body">
-          <Rich text={levelText(session.level.id, 'task')} />
+          <Rich text={texts.task} />
         </p>
+        {children}
         {markersCommitted && <p className="notice notice-problem">{t('level.markersCommitted')}</p>}
-        <Hints session={session} />
+        <Hints session={session} texts={texts} />
       </section>
       {editing ? <FileEditor key={editing} path={editing} /> : <Terminal />}
       <FilePanel />
@@ -129,9 +151,9 @@ function Play({ session }: { session: LevelSession }) {
   )
 }
 
-function Done({ session }: { session: LevelSession }) {
+function Done({ session, level }: { session: LevelSession; level: Level }) {
   const restart = useGame((s) => s.restart)
-  const { level, result } = session
+  const { result } = session
   const index = levels.indexOf(level)
   const next = levels[index + 1]
   const primary = useRef<HTMLAnchorElement>(null)
@@ -172,9 +194,9 @@ function Done({ session }: { session: LevelSession }) {
         <a
           ref={primary}
           className="btn btn-primary btn-lg"
-          href={next ? href({ name: 'level', id: next.id }) : href({ name: 'levels' })}
+          href={next ? href({ name: 'level', id: next.id }) : href({ name: 'project' })}
         >
-          {next ? t('level.next') : t('level.back')}
+          {next ? t('level.next') : t('level.toProject')}
         </a>
         <button type="button" className="btn btn-lg" onClick={restart}>
           {t('level.retry')}
@@ -184,10 +206,10 @@ function Done({ session }: { session: LevelSession }) {
   )
 }
 
-function Session({ session }: { session: LevelSession }) {
+function Session({ session, level }: { session: LevelSession; level: Level }) {
   const moves = useGame((s) => s.moves)
   const restart = useGame((s) => s.restart)
-  const { level, phase, target } = session
+  const { phase, target } = session
   const optimal = optimalMoves(level)
 
   return (
@@ -232,9 +254,16 @@ function Session({ session }: { session: LevelSession }) {
         phase === 'intro' ? (
           <Intro level={level} />
         ) : phase === 'play' ? (
-          <Play session={session} />
+          <Play
+            session={session}
+            texts={{
+              task: levelText(level.id, 'task'),
+              hint1: levelText(level.id, 'hint1'),
+              hint2: levelText(level.id, 'hint2'),
+            }}
+          />
         ) : (
-          <Done session={session} />
+          <Done session={session} level={level} />
         )
       }
     />
@@ -265,5 +294,5 @@ export function LevelScreen({ id }: { id: string }) {
   }
   // Until the effect above loads this level, the store still holds the previous screen.
   if (session?.level !== level) return null
-  return <Session session={session} />
+  return <Session session={session} level={level} />
 }

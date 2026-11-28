@@ -2,6 +2,8 @@ import { t } from '../../i18n'
 import { levels } from '../../levels'
 import { levelText } from '../levelText'
 import { useProgress } from '../progress'
+import { STAGES, projectStars } from '../../levels/project'
+import { allResults, useProjectProgress } from '../projectProgress'
 import { ResetProgress } from '../ResetProgress'
 import { href } from '../route'
 import { Stars } from '../Stars'
@@ -12,6 +14,9 @@ export function LevelSelect() {
   const progress = useProgress((s) => s.progress)
   const persistent = useProgress((s) => s.persistent)
   const next = levels.find((l) => !progress[l.id])
+  const project = useProjectProgress((s) => s.progress)
+  const projectDone = allResults(project)
+  const stagesDone = STAGES.filter((s) => project[s.id]).length
 
   return (
     <div className="page">
@@ -42,12 +47,29 @@ export function LevelSelect() {
               </li>
             )
           })}
+          <li className={`stop stop-project ${projectDone ? 'stop-solved' : ''}`}>
+            <a className="stop-link" href={href({ name: 'project' })}>
+              <span className="stop-disc" aria-hidden="true" />
+              <span className="stop-text">
+                <span className="stop-number">{t('project.badge')}</span>
+                <span className="stop-title">{t('project.title')}</span>
+                <span className="stop-summary">{t('project.card', { count: STAGES.length })}</span>
+              </span>
+              {projectDone ? (
+                <Stars count={projectStars(projectDone)} />
+              ) : (
+                <span className="stop-unsolved">
+                  {t('select.stagesDone', { done: stagesDone, count: STAGES.length })}
+                </span>
+              )}
+            </a>
+          </li>
         </ol>
         <div className="select-actions">
           <a className="btn" href={href({ name: 'sandbox' })}>
             {t('sandbox.open')}
           </a>
-          {Object.keys(progress).length > 0 && <ResetProgress />}
+          {(Object.keys(progress).length > 0 || stagesDone > 0) && <ResetProgress />}
         </div>
       </main>
     </div>
